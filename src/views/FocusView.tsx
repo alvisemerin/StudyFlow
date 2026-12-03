@@ -1,0 +1,348 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ChevronDown, Maximize, Minimize, Hourglass, Music, Image as ImageIcon, Play, Pause, Square, SkipForward, X, ChevronRight, ChevronLeft,
+  Timer as TimerIcon, Watch, AlarmClock, Zap, Check, Droplets, Coffee,
+} from 'lucide-react';
+import { useApp } from '../store/app';
+import { useTimer, remainingMs, elapsedMs, type TimerMode } from '../store/timer';
+import { useUI } from '../store/ui';
+import { beginFocus } from '../lib/actions';
+import { cx, fmtClock, fmtDuration, todayKey } from '../lib/utils';
+import { matchFilter, doneMinFor } from '../lib/filters';
+import { PomoDots, HM } from '../components/ui';
+import { DISTRACTIONS } from '../components/Modals';
+import DayTimeline from '../components/DayTimeline';
+import { useNow } from '../components/useNow';
+import { GardenScene } from './GardenView';
+import { BACKGROUNDS } from '../lib/backgrounds';
+import FocusBackground from '../components/FocusBackground';
+import FlipClock from '../components/FlipClock';
+export { BACKGROUNDS } from '../lib/backgrounds';
+
+const BREAK_TIPS = [
+  'Stand up and stretch your back and shoulders.',
+  'Drink a glass of water.',
+  'Look at something 20 feet away for 20 seconds.',
+  'Take five slow, deep breaths.',
+  'Take a short walk around the room.',
+  'Roll your neck and relax your jaw.',
+  'Step outside for some fresh air.',
+];
+
+function TickRing({ progress, size, color, lit }: { progress: number; size: number; color: string; lit?: number }) {
+  const ticks = 72;
+  const r = size / 2 - 4;
+  const litCount = lit ?? Math.round(progress * ticks);
+  return (
+    <svg width={size} height={size} className="absolute inset-0">
+      {Array.from({ length: ticks }).map((_, i) => {
+        const a = (i / ticks) * Math.PI * 2 - Math.PI / 2;
+        const long = i % 6 === 0;
+        const r1 = r - (long ? 16 : 11);
+        const on = i < litCount;
+        return (
+          <line key={i} x1={size / 2 + Math.cos(a) * r1} y1={size / 2 + Math.sin(a) * r1} x2={size / 2 + Math.cos(a) * r} y2={size / 2 + Math.sin(a) * r}
+            stroke={on ? color : 'rgba(255,255,255,0.28)'} strokeWidth={long ? 2.6 : 2} strokeLinecap="round" style={{ transition: 'stroke .4s' }} />
+        );
+      })}
+    </svg>
+  );
+}
+
+function Pop({ open, onClose, children, className = '' }: any) {
+  if (!open) return null;
+  return (
+    <>
+      <div className="fixed inset-0 z-40" onMouseDown={onClose} />
+      <div className={cx('absolute z-50 rounded-xl bg-[#1d1e21]/95 p-1.5 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-xl animate-pop', className)}>{children}</div>
+    </>
+  );
+}
+
+export default function FocusView() {
+  const app = useApp();
+  const t = useTimer();
+  const { setFocusOpen, setSoundOpen, soundOpen, soundPlaying, setSoundPlaying, toast } = useUI();
+  useNow(t.status === 'running' ? 200 : 1000);
+  const [panel, setPanel] = useState(true);
+  const [taskPick, setTaskPick] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false);
+  const [bgOpen, setBgOpen] = useState(false);
+  const [distractOpen, setDistractOpen] = useState(false);
+  const [superFocus, setSuperFocus] = useState(false);
+  const [bgFilter, setBgFilter] = useState<'all' | 'live' | 'still'>('all');
+  const superHadFullscreen = useRef(false);
+  const [fs, setFs] = useState(!!document.fullscreenElement);
+  const [away, setAway] = useState<string | null>(null);
+  const blurAt = useRef<number | null>(null);
+  const tipIdx = useMemo(() => Math.floor(Math.random() * BREAK_TIPS.length), [t.phase]);
+
+  const s = app.settings;
+  const task = app.tasks.find((x) => x.id === t.taskId);
+  const isBreak = t.phase !== 'focus';
+  const paper = s.focusBg === 'paper' && !superFocus;
+  const deep = t.status === 'running' && !isBreak; // hide non-essential UI while deep focusing
+  const ms = t.mode === 'stopwatch' ? elapsedMs(t) : remainingMs(t);
+  const progress = t.mode === 'stopwatch' ? 0 : t.durationMs ? 1 - remainingMs(t) / t.durationMs : 0;
+  const color = isBreak ? '#5EE0A0' : '#ffffff';
+  const bg = BACKGROUNDS.find((b) => b.id === s.focusBg) || BACKGROUNDS[0];
+
+  const todaySessions = app.sessions.filter((x) => new Date(x.start).toDateString() === new Date().toDateString());
+  const todayMin = todaySessions.reduce((a, x) => a + x.focusMin, 0) + (t.phase === 'focus' && t.status !== 'idle' ? elapsedMs(t) / 60000 : 0);
+  const todayTasks = app.tasks.filter((x) => matchFilter(x, 'today')).slice(0, 8);
+
+  useEffect(() => {
+    const onFs = () => setFs(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFs);
+    const onBlur = () => { if (useTimer.getState().status === 'running' && useTimer.getState().phase === 'focus') blurAt.current = Date.now(); };
+    const onFocus = () => {
+      if (blurAt.current && Date.now() - blurAt.current > 15000) {
+        setAway(`Welcome back! You stepped away for ${fmtDuration((Date.now() - blurAt.current) / 60000) || 'a moment'}. Your timer kept running. Let's continue.`);
+        setTimeout(() => setAway(null), 6000);
+      }
+      blurAt.current = null;
+    };
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
+    return () => { document.removeEventListener('fullscreenchange', onFs); window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); };
+  }, []);
+
+  const toggleFs = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
+  const leaveSuper = () => {
+    setSuperFocus(false);
+    superHadFullscreen.current = false;
+    if (document.fullscreenElement) void document.exitFullscreen();
+  };
+  const toggleSuper = async () => {
+    if (superFocus) { leaveSuper(); return; }
+    setSuperFocus(true); setModeOpen(false); setBgOpen(false); setTaskPick(false);
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      superHadFullscreen.current = true;
+    } catch {
+      toast({ text: 'Super Focus is ready', sub: 'Fullscreen was unavailable; the flip clock works in this window.', tone: 'info' });
+    }
+  };
+  useEffect(() => {
+    if (!superFocus) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); leaveSuper(); }
+    };
+    const onFullscreen = () => {
+      if (document.fullscreenElement) superHadFullscreen.current = true;
+      else if (superHadFullscreen.current) { superHadFullscreen.current = false; setSuperFocus(false); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    document.addEventListener('fullscreenchange', onFullscreen);
+    return () => { window.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', onFullscreen); };
+  }, [superFocus]);
+  const close = () => { if (document.fullscreenElement) void document.exitFullscreen(); setFocusOpen(false); };
+
+  const ringSize = 400;
+  const stopwatchLit = t.mode === 'stopwatch' ? Math.round(((ms / 1000) % 60) / 60 * 72) : undefined;
+  const modeLabel: Record<TimerMode, string> = { pomodoro: 'Pomodoro', stopwatch: 'Stopwatch', countdown: 'Countdown' };
+
+  const phaseText = isBreak
+    ? t.phase === 'long' ? 'Long break' : 'Short break'
+    : t.mode === 'pomodoro' ? `Focus · round ${(t.round % s.longEvery) + 1} of ${s.longEvery}` : modeLabel[t.mode];
+
+  return (
+    <div className={cx('fixed inset-0 z-[60] flex overflow-hidden text-white animate-fade', superFocus ? 'super-focus-shell' : 'bg-black')}>
+      {/* background */}
+      <FocusBackground wallpaper={bg} reducedMotion={s.reducedMotion} opacity={superFocus ? s.superBgOpacity : 1} />
+
+      {/* main column */}
+      <div className={cx('relative flex min-w-0 flex-1 flex-col items-center', paper && 'text-[#3b3226]')}>
+        <div className="drag flex h-14 w-full items-center px-4">
+          <button className="no-drag flex h-9 w-9 items-center justify-center rounded-full text-white/80 hover:bg-white/10" style={paper ? { color: '#3b3226' } : {}} onClick={close} title="Exit focus mode (Esc)"><ChevronDown size={20} /></button>
+          {superFocus && <span className="ml-2 text-[10px] font-medium uppercase tracking-[.3em] text-white/40">Super Focus</span>}
+          <div className="flex-1" />
+          <button className={cx('no-drag mr-2 flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition', superFocus ? 'border-white/15 bg-white/5 text-white/60 hover:text-white' : 'border-emerald-300/25 bg-emerald-300/10 text-emerald-200 hover:bg-emerald-300/20')} onClick={toggleSuper} aria-pressed={superFocus} title="Fullscreen flip clock with a dimmed wallpaper"><Zap size={13} />{superFocus ? 'Exit Super Focus' : 'Super Focus'}</button>
+          {!superFocus && <button className="no-drag flex h-9 w-9 items-center justify-center rounded-full text-white/70 hover:bg-white/10" onClick={() => setPanel(!panel)} title="Toggle side panel">
+            {panel ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          </button>}
+        </div>
+
+        {away && (
+          <div className="absolute top-16 z-20 max-w-md rounded-xl bg-white/90 px-4 py-2.5 text-center text-[12.5px] text-black shadow-xl animate-slideUp">{away}</div>
+        )}
+
+        <div className={cx('flex min-h-0 flex-1 flex-col items-center justify-center pb-6', superFocus && 'super-focus-content w-full')}>
+          {/* task chip */}
+          <div className={cx('relative mb-7', superFocus && 'hidden')}>
+            <button onClick={() => setTaskPick(!taskPick)} className="flex min-w-[300px] max-w-[440px] items-center gap-3 rounded-lg bg-white px-3.5 py-2 text-left text-black shadow-lg transition hover:shadow-xl">
+              <span className="h-4 w-4 shrink-0 rounded-full border-[1.6px] border-black/30" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13px] font-medium">{isBreak ? 'Break time' : task?.title || 'Select a task to focus on'}</div>
+                {task && !isBreak && <PomoDots est={task.estPomos} done={Math.floor(doneMinFor(task.id, app.sessions) / s.focusMin)} size={9} />}
+              </div>
+              {task && !isBreak && <span className="text-black/30 hover:text-black/70" onClick={(e) => { e.stopPropagation(); t.setTask(null); }}><X size={14} /></span>}
+            </button>
+            <Pop open={taskPick} onClose={() => setTaskPick(false)} className="left-0 top-12 max-h-72 w-[380px] overflow-y-auto">
+              <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/40">Choose a task</div>
+              {app.tasks.filter((x) => x.status !== 'done').sort((a, b) => (matchFilter(b, 'today') ? 1 : 0) - (matchFilter(a, 'today') ? 1 : 0)).map((x) => (
+                <button key={x.id} onClick={() => { t.setTask(x.id); setTaskPick(false); }} className={cx('flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] hover:bg-white/10', x.id === t.taskId && 'bg-white/10')}>
+                  <span className="h-2 w-2 rounded-full" style={{ background: app.projects.find((p) => p.id === x.projectId)?.color }} />
+                  <span className="min-w-0 flex-1 truncate">{x.title}</span>
+                  {x.id === t.taskId && <Check size={13} />}
+                </button>
+              ))}
+            </Pop>
+          </div>
+
+          {t.intention && !isBreak && !superFocus && <div className="-mt-4 mb-5 max-w-md text-center text-[13px] text-white/75" style={paper ? { color: '#5a4d3b' } : {}}>Goal: {t.intention}</div>}
+
+          {/* ring */}
+          {superFocus ? <>
+            <div className="mb-8 text-center"><div className="text-[11px] font-medium uppercase tracking-[.3em] text-white/45">{phaseText} {t.status === 'paused' ? '· paused' : ''}</div><div className="mt-2 max-w-2xl truncate px-6 text-[15px] text-white/70">{task?.title || t.intention || 'One thing at a time.'}</div></div>
+            <FlipClock ms={ms} reducedMotion={s.reducedMotion} countingUp={t.mode === 'stopwatch'} />
+          </> : <div className="relative flex items-center justify-center" style={{ width: ringSize, height: ringSize }}>
+            <TickRing progress={progress} size={ringSize} color={paper ? '#3b3226' : color} lit={stopwatchLit} />
+            <div className="flex flex-col items-center">
+              <div className="text-[13px] font-medium uppercase tracking-[0.18em] text-white/60" style={paper ? { color: '#7a6a52' } : {}}>{phaseText}</div>
+              <div className="my-1 text-[88px] font-extralight leading-none tabular-nums tracking-tight" style={paper ? { color: '#3b3226' } : { textShadow: '0 2px 24px rgba(0,0,0,.35)' }}>{fmtClock(ms)}</div>
+              <div className="h-5 text-[12.5px] text-white/55" style={paper ? { color: '#7a6a52' } : {}}>
+                {t.status === 'paused' ? 'Paused' : isBreak ? BREAK_TIPS[tipIdx] : t.status === 'running' && t.distractions.length ? `${t.distractions.length} distraction${t.distractions.length > 1 ? 's' : ''} logged` : ''}
+              </div>
+            </div>
+          </div>}
+
+          {/* controls */}
+          <div className={cx('flex items-center gap-3', superFocus ? 'mt-12 opacity-45 transition-opacity hover:opacity-100 focus-within:opacity-100' : 'mt-8')}>
+            {t.status === 'idle' ? (
+              <button onClick={() => (isBreak ? t.start() : beginFocus(t.taskId))} className="flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-[14px] font-semibold text-black shadow-lg transition hover:scale-[1.03]">
+                <Play size={14} fill="currentColor" /> {isBreak ? 'Start break' : t.mode === 'stopwatch' ? 'Start stopwatch' : 'Start to Focus'}
+              </button>
+            ) : (
+              <>
+                <button onClick={() => t.toggle()} className="flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-[14px] font-semibold text-black shadow-lg transition hover:scale-[1.03]">
+                  {t.status === 'running' ? <><Pause size={14} fill="currentColor" /> Pause</> : <><Play size={14} fill="currentColor" /> Resume</>}
+                </button>
+                {(t.mode === 'pomodoro' || isBreak) && (
+                  <button onClick={() => t.skip()} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25" title={isBreak ? 'Skip break' : 'Finish early & take a break'}><SkipForward size={16} /></button>
+                )}
+                <button onClick={() => t.stop()} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25" title="Stop"><Square size={14} fill="currentColor" /></button>
+              </>
+            )}
+            {isBreak && t.status === 'idle' && (
+              <button onClick={() => t.skip()} className="rounded-full bg-white/15 px-4 py-2.5 text-[13px] font-medium backdrop-blur hover:bg-white/25">Skip break</button>
+            )}
+          </div>
+
+          {t.status === 'running' && !isBreak && !superFocus && (
+            <div className="relative mt-4">
+              <button onClick={() => setDistractOpen(!distractOpen)} className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] text-white/55 hover:bg-white/10 hover:text-white/85"><Zap size={12} /> Got distracted? Log it</button>
+              <Pop open={distractOpen} onClose={() => setDistractOpen(false)} className="left-1/2 top-9 w-[300px] -translate-x-1/2">
+                <div className="flex flex-wrap gap-1.5 p-1.5">
+                  {DISTRACTIONS.map((d) => (
+                    <button key={d} className="chip bg-white/10 py-1 text-white/85 hover:bg-white/20" onClick={() => { t.logDistraction(d); setDistractOpen(false); toast({ text: 'Distraction noted', sub: `${d}. Gently bring your attention back.`, tone: 'info' }); }}>{d}</button>
+                  ))}
+                </div>
+              </Pop>
+            </div>
+          )}
+
+          {isBreak && !superFocus && (
+            <div className="mt-8 w-[520px] max-w-[90%] overflow-hidden rounded-2xl bg-black/30 p-3 ring-1 ring-white/10 backdrop-blur-md animate-slideUp">
+              <div className="mb-2 flex items-center justify-between px-1 text-[12px] text-white/70">
+                <span className="flex items-center gap-1.5"><Coffee size={13} /> Your garden is growing</span>
+                <span className="flex items-center gap-1"><Droplets size={12} className="text-sky-300" /> {app.garden.drops} drops</span>
+              </div>
+              <div className="flex justify-center"><GardenScene tile={30} interactive={false} /></div>
+            </div>
+          )}
+        </div>
+
+        {/* bottom toolbar */}
+        {superFocus && <div className="mb-6 flex flex-wrap items-center justify-center gap-5 text-[11px] text-white/40">
+          <label className="flex items-center gap-3">Wallpaper opacity<input aria-label="Super Focus wallpaper opacity" type="range" min="0" max="0.45" step="0.01" value={s.superBgOpacity} onChange={(e) => app.updateSettings({ superBgOpacity: Number(e.target.value) })} className="w-24 accent-emerald-300" /><span className="w-7 tabular-nums">{Math.round(s.superBgOpacity * 100)}%</span></label>
+          <button onClick={() => setSoundOpen(!soundOpen)} className="flex items-center gap-2 hover:text-white/80"><Music size={13} /> Music & sounds</button><span>Esc to return · Space to pause</span>
+        </div>}
+        {!superFocus && <>
+        <div className={cx('relative mb-5 flex items-center gap-8 transition-opacity', deep ? 'opacity-40 hover:opacity-100' : 'opacity-100')}>
+          {[
+            { icon: fs ? Minimize : Maximize, label: fs ? 'Exit Fullscreen' : 'Fullscreen', on: toggleFs },
+            { icon: Hourglass, label: 'Timer Mode', on: () => setModeOpen(!modeOpen) },
+            { icon: Music, label: soundPlaying ? 'Sound On' : 'Music & Sound', on: () => setSoundOpen(!soundOpen), active: soundPlaying },
+            { icon: ImageIcon, label: 'Background', on: () => setBgOpen(!bgOpen) },
+          ].map((b) => (
+            <button key={b.label} onClick={b.on} className={cx('flex w-16 flex-col items-center gap-1 text-[11px] transition hover:text-white', b.active ? 'text-[#5EE0A0]' : 'text-white/70')}>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 backdrop-blur"><b.icon size={15} /></span>
+              {b.label}
+            </button>
+          ))}
+          <Pop open={modeOpen} onClose={() => setModeOpen(false)} className="bottom-16 left-0 w-[290px]">
+            {([
+              { id: 'pomodoro', icon: TimerIcon, name: 'Pomodoro', desc: `${s.focusMin} min focus · ${s.shortMin}/${s.longMin} min breaks` },
+              { id: 'countdown', icon: AlarmClock, name: 'Countdown', desc: 'One custom-length session, no breaks' },
+              { id: 'stopwatch', icon: Watch, name: 'Stopwatch', desc: 'Count up, stop whenever you are done' },
+            ] as const).map((m) => (
+              <button key={m.id} onClick={() => { t.setMode(m.id); if (m.id !== 'countdown') setModeOpen(false); }} className={cx('flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-white/10', t.mode === m.id && 'bg-white/10')}>
+                <m.icon size={16} className="mt-0.5 text-white/70" />
+                <div className="flex-1"><div className="text-[13px] font-medium">{m.name}</div><div className="text-[11px] text-white/50">{m.desc}</div></div>
+                {t.mode === m.id && <Check size={14} className="mt-1" />}
+              </button>
+            ))}
+            {t.mode === 'countdown' && (
+              <div className="flex items-center gap-2 px-3 pb-2 pt-1 text-[12px]">
+                <span className="text-white/60">Minutes</span>
+                {[10, 30, 45, 60, 90].map((m) => (
+                  <button key={m} onClick={() => app.updateSettings({ countdownMin: m })} className={cx('rounded-md px-1.5 py-0.5 tabular-nums', s.countdownMin === m ? 'bg-white text-black' : 'bg-white/10 hover:bg-white/20')}>{m}</button>
+                ))}
+                <input type="number" min={1} max={600} value={s.countdownMin} onChange={(e) => app.updateSettings({ countdownMin: Math.max(1, Math.min(600, Number(e.target.value) || 1)) })} className="w-12 rounded-md bg-white/10 px-1 py-0.5 text-center outline-none" />
+              </div>
+            )}
+          </Pop>
+          <Pop open={bgOpen} onClose={() => setBgOpen(false)} className="bottom-16 right-0 w-[410px]">
+            <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-1"><div className="text-[12px] font-semibold">Your focus space</div><div className="flex gap-1">{(['all', 'live', 'still'] as const).map((f) => <button key={f} onClick={() => setBgFilter(f)} className={cx('rounded-full px-2 py-1 text-[10px] capitalize', bgFilter === f ? 'bg-white/20' : 'text-white/40 hover:bg-white/10')}>{f}</button>)}</div></div>
+            <div className="grid max-h-[48vh] grid-cols-3 gap-1.5 overflow-y-auto p-1">
+              {BACKGROUNDS.filter((b) => bgFilter === 'all' || (bgFilter === 'live' ? b.live : !b.live)).map((b) => (
+                <button key={b.id} onClick={() => app.updateSettings({ focusBg: b.id })} className={cx('overflow-hidden rounded-lg ring-2 transition', s.focusBg === b.id ? 'ring-white' : 'ring-transparent hover:ring-white/40')}>
+                  <div className="relative h-16 w-full" title={b.description}>
+                    {b.src ? <img src={b.src} className="h-full w-full object-cover" alt="" /> : b.id === 'paper' ? <div className="paper-bg h-full w-full" /> : <div className="h-full w-full" style={{ background: 'linear-gradient(135deg,#1f6f5c,#3b3f8f)' }} />}
+                    {b.live && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-emerald-200">● Live</span>}
+                  </div>
+                  <div className="bg-black/40 py-1 text-[10.5px]">{b.name}</div>
+                </button>
+              ))}
+            </div>
+            <label className="mt-2 flex items-center justify-between border-t border-white/10 px-2 py-2 text-[11px] text-white/60">Pause live animations<input type="checkbox" checked={s.reducedMotion} onChange={(e) => app.updateSettings({ reducedMotion: e.target.checked })} /></label>
+          </Pop>
+        </div>
+        </>}
+      </div>
+
+      {/* right panel */}
+      {panel && !deep && !superFocus && (
+        <aside className="relative z-10 flex w-[300px] shrink-0 flex-col gap-3 overflow-y-auto bg-black/25 p-3 backdrop-blur-xl animate-fade">
+          <div className="rounded-xl bg-white/[0.07] p-4 ring-1 ring-white/[0.06]">
+            <div className="flex items-center gap-1.5 text-[12px] text-white/70"><span className="h-3 w-[3px] rounded bg-accent" /> Focus Time of Today</div>
+            <div className="mt-2 text-[30px] font-semibold leading-none text-accent"><HM min={todayMin} /></div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (todayMin / s.dailyGoalMin) * 100)}%` }} /></div>
+            <div className="mt-1.5 text-[11px] text-white/45">Daily goal {fmtDuration(s.dailyGoalMin)} · {Math.round(Math.min(100, (todayMin / s.dailyGoalMin) * 100))}%</div>
+          </div>
+          <div className="rounded-xl bg-white/[0.07] p-3 ring-1 ring-white/[0.06]">
+            <div className="mb-2 flex items-center gap-1.5 px-1 text-[12px] text-white/70"><span className="h-3 w-[3px] rounded bg-accent" /> Today</div>
+            <div className="space-y-1.5">
+              {todayTasks.length === 0 && <div className="px-1 py-2 text-[12px] text-white/40">No tasks due today.</div>}
+              {todayTasks.map((x) => (
+                <div key={x.id} className={cx('group flex items-center gap-2.5 rounded-lg bg-white/[0.06] px-2.5 py-2 transition hover:bg-white/[0.12]', x.id === t.taskId && 'ring-1 ring-white/30')}>
+                  <button onClick={() => app.toggleTask(x.id)} className="h-3.5 w-3.5 shrink-0 rounded-full border-[1.5px] border-white/40 hover:border-white" />
+                  <button className="min-w-0 flex-1 text-left" onClick={() => t.setTask(x.id)}>
+                    <div className="truncate text-[12.5px]">{x.title}</div>
+                    <PomoDots est={x.estPomos} done={Math.floor(doneMinFor(x.id, app.sessions) / s.focusMin)} size={8} />
+                  </button>
+                  <button onClick={() => beginFocus(x.id)} className="hidden h-6 w-6 items-center justify-center rounded-full bg-accent text-white group-hover:flex"><Play size={9} fill="currentColor" /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex-1 rounded-xl bg-white/[0.07] p-3 ring-1 ring-white/[0.06]">
+            <div className="mb-3 flex items-center gap-1.5 px-1 text-[12px] text-white/70"><span className="h-3 w-[3px] rounded bg-accent" /> Today's Focus Time Records</div>
+            <DayTimeline sessions={todaySessions} dark hourPx={40} />
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+}

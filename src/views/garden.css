@@ -1,0 +1,310 @@
+/* Garden canvas and ledger styling. Kept local to GardenView so the shared GardenScene
+   remains visually self-contained when rendered in HomeView or FocusView. */
+
+.garden-page {
+  --garden-ink: #1e4e2c;
+  --garden-muted: rgba(25, 67, 38, .64);
+  --garden-line: rgba(33, 91, 48, .14);
+  --garden-card: rgba(255, 255, 255, .74);
+  min-width: 0;
+}
+
+.garden-toolbar {
+  min-height: 3.5rem;
+  flex-wrap: wrap;
+}
+
+.garden-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+  min-height: 0;
+  min-width: 0;
+}
+
+.garden-workspace {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.garden-canvas-card {
+  position: relative;
+  min-height: 330px;
+  overflow: auto;
+  border-color: rgba(35, 92, 54, .13);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(241, 250, 239, .92));
+  box-shadow: 0 18px 46px rgba(28, 84, 43, .12), inset 0 1px 0 rgba(255, 255, 255, .86);
+}
+
+.garden-canvas-card::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .38);
+  content: '';
+}
+
+.garden-scene-scroll {
+  position: relative;
+  display: flex;
+  min-height: 100%;
+  min-width: max-content;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2.25rem, 5vw, 4rem) clamp(1.2rem, 4vw, 3rem) 2.25rem;
+}
+
+.garden-scene {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.garden-sky {
+  position: absolute;
+  z-index: 0;
+  top: max(-3.5rem, -18%);
+  right: -3rem;
+  bottom: -1.4rem;
+  left: -3rem;
+  overflow: hidden;
+  border-radius: 2.5rem;
+  opacity: .96;
+  pointer-events: none;
+  filter: saturate(.93);
+  background: linear-gradient(#bce5f2 0%, #def2dd 30%, #80b982 75%, #649b6a 100%);
+}
+
+.garden-sky svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.garden-board {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  border-radius: 1.25rem;
+  filter: drop-shadow(0 16px 14px rgba(24, 76, 35, .16));
+  isolation: isolate;
+}
+
+.garden-board::before {
+  position: absolute;
+  z-index: 6;
+  inset: -1px;
+  border: 1px solid rgba(25, 84, 39, .28);
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), inset 0 -8px 18px rgba(21, 78, 33, .1);
+  pointer-events: none;
+  content: '';
+}
+
+.garden-ground {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background-color: #4e9b59;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, .13) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 71% 64%, rgba(21, 91, 40, .13) 0 1px, transparent 1.7px),
+    radial-gradient(ellipse at 30% 80%, rgba(255, 255, 255, .08), transparent 42%),
+    linear-gradient(125deg, rgba(255, 255, 255, .055), transparent 28%, rgba(17, 91, 39, .06) 76%, rgba(255, 255, 255, .04));
+  background-size: 34px 31px, 46px 38px, 100% 100%, 100% 100%;
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, .16), inset 0 -18px 26px rgba(18, 77, 34, .14);
+}
+
+.garden-board.season-spring .garden-ground { background-color: #4f9f59; }
+.garden-board.season-summer .garden-ground { background-color: #4b9855; }
+.garden-board.season-monsoon .garden-ground { background-color: #438c59; }
+.garden-board.season-autumn .garden-ground { background-color: #559557; }
+.garden-board.season-winter .garden-ground {
+  background-color: #5d966b;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, .2) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 71% 64%, rgba(225, 244, 237, .2) 0 1px, transparent 1.7px),
+    linear-gradient(145deg, rgba(245, 251, 248, .28), transparent 40%, rgba(26, 91, 51, .08));
+}
+
+.garden-tile {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid transparent;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.garden-board.has-placement .garden-tile:not(.is-occupied) {
+  border-color: rgba(234, 255, 224, .18);
+  background-image: linear-gradient(rgba(236, 255, 225, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(236, 255, 225, .055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%;
+}
+
+.garden-board.has-placement .garden-tile:not(.is-occupied):hover {
+  border-color: rgba(255, 255, 255, .8);
+  background-color: rgba(211, 255, 196, .19);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .16), 0 0 0 1px rgba(255, 255, 255, .12);
+}
+
+.garden-board.has-placement .garden-tile:not(.is-occupied) { cursor: pointer; }
+.garden-board.is-interactive .garden-tile.is-hovered:not(.is-occupied) {
+  border-color: rgba(255, 255, 255, .52);
+  background-color: rgba(211, 255, 196, .1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+
+.garden-item {
+  position: absolute;
+  z-index: 3;
+  overflow: visible;
+  transform-origin: bottom center;
+  transition: filter .16s ease, transform .16s ease;
+}
+
+.garden-item:hover { z-index: 8; filter: drop-shadow(0 5px 5px rgba(22, 70, 31, .2)); }
+.garden-item.is-selected { z-index: 9; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .98)) drop-shadow(0 0 8px rgba(232, 255, 212, .8)); }
+.garden-item svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.garden-fence {
+  position: absolute;
+  z-index: 7;
+  inset: -10px;
+  pointer-events: none;
+}
+
+.garden-fence::before,
+.garden-fence::after {
+  position: absolute;
+  right: 3px;
+  left: 3px;
+  height: 7px;
+  border: 1px solid rgba(95, 74, 40, .45);
+  border-radius: 5px;
+  background: repeating-linear-gradient(90deg, #b9814b 0 17px, #9d6d3f 17px 20px, #c38b51 20px 36px);
+  box-shadow: 0 2px 3px rgba(47, 47, 25, .18), inset 0 1px 0 rgba(255, 255, 255, .25);
+  content: '';
+}
+
+.garden-fence::before { top: 3px; }
+.garden-fence::after { bottom: 3px; }
+.garden-fence-post {
+  position: absolute;
+  top: -4px;
+  height: 24px;
+  width: 10px;
+  border: 1px solid rgba(95, 74, 40, .45);
+  border-radius: 4px;
+  background: linear-gradient(90deg, #96643a, #d09a5b 48%, #a8713f);
+  box-shadow: 0 3px 4px rgba(47, 47, 25, .2), inset 1px 0 rgba(255, 255, 255, .22);
+}
+.garden-fence-post:nth-child(1) { left: 1%; }
+.garden-fence-post:nth-child(2) { left: 20%; }
+.garden-fence-post:nth-child(3) { left: 40%; }
+.garden-fence-post:nth-child(4) { left: 60%; }
+.garden-fence-post:nth-child(5) { left: 80%; }
+.garden-fence-post:nth-child(6) { right: 1%; }
+
+.garden-flower-border {
+  position: absolute;
+  z-index: 8;
+  inset: -19px;
+  pointer-events: none;
+}
+.garden-flower-border span {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd76c 0 22%, transparent 24%), radial-gradient(circle at 50% 0, #f58ca7 0 38%, transparent 40%), radial-gradient(circle at 100% 50%, #f58ca7 0 38%, transparent 40%), radial-gradient(circle at 50% 100%, #f58ca7 0 38%, transparent 40%), radial-gradient(circle at 0 50%, #f58ca7 0 38%, transparent 40%);
+  filter: drop-shadow(0 2px 2px rgba(47, 74, 38, .25));
+}
+.garden-flower-border span:nth-child(1) { top: -3px; left: 12%; transform: scale(.82); }
+.garden-flower-border span:nth-child(2) { top: 4px; right: 15%; transform: scale(.7); }
+.garden-flower-border span:nth-child(3) { bottom: -4px; left: 27%; transform: scale(.65); }
+.garden-flower-border span:nth-child(4) { right: 8%; bottom: -2px; transform: scale(.9); }
+
+.garden-empty-hint {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
+}
+.garden-empty-hint > div {
+  max-width: 260px;
+  border: 1px solid rgba(44, 104, 54, .14);
+  background: rgba(255, 255, 255, .84);
+  color: rgba(25, 67, 38, .78);
+  box-shadow: 0 8px 20px rgba(24, 76, 35, .14);
+  backdrop-filter: blur(8px);
+}
+
+.garden-credit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  padding: .75rem;
+  border-bottom: 1px solid rgba(24, 70, 36, .1);
+  background: linear-gradient(135deg, rgba(239, 252, 235, .9), rgba(255, 252, 235, .72));
+}
+
+.garden-credit-card {
+  min-width: 0;
+  padding: .62rem .68rem;
+  border: 1px solid rgba(42, 104, 52, .1);
+  border-radius: .78rem;
+  background: rgba(255, 255, 255, .67);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.garden-credit-card.is-balance { border-color: rgba(42, 132, 73, .22); background: rgba(232, 250, 229, .86); }
+.garden-credit-label { display: flex; align-items: center; gap: .32rem; color: var(--garden-muted); font-size: .66rem; font-weight: 700; letter-spacing: .01em; }
+.garden-credit-value { display: block; margin-top: .08rem; color: var(--garden-ink); font-size: 1.16rem; font-weight: 750; line-height: 1.1; }
+.garden-credit-copy { display: block; margin-top: .18rem; color: rgba(25, 67, 38, .54); font-size: .61rem; line-height: 1.25; }
+
+.garden-sidebar { min-height: 0; }
+.garden-sidebar-tabs { flex: 0 0 auto; }
+.garden-sidebar-footer { color: rgba(25, 67, 38, .56); }
+
+.dark .garden-canvas-card {
+  border-color: rgba(175, 224, 170, .13);
+  background: linear-gradient(180deg, rgba(33, 58, 39, .92), rgba(25, 39, 29, .96));
+}
+.dark .garden-credit-grid { border-color: rgba(212, 245, 204, .1); background: linear-gradient(135deg, rgba(36, 74, 42, .7), rgba(65, 66, 33, .4)); }
+.dark .garden-credit-card { border-color: rgba(196, 239, 185, .13); background: rgba(20, 36, 25, .55); }
+.dark .garden-credit-card.is-balance { background: rgba(36, 91, 48, .48); }
+.dark .garden-credit-label, .dark .garden-credit-copy, .dark .garden-sidebar-footer { color: rgba(223, 244, 218, .58); }
+.dark .garden-credit-value { color: #ecffea; }
+.dark .garden-empty-hint > div { border-color: rgba(220, 251, 214, .16); background: rgba(24, 47, 29, .87); color: rgba(237, 255, 233, .82); }
+
+@media (max-width: 980px) {
+  .garden-layout { grid-template-columns: minmax(0, 1fr) minmax(260px, 290px); gap: .85rem; }
+  .garden-scene-scroll { padding-right: 1.5rem; padding-left: 1.5rem; }
+}
+
+@media (max-width: 800px) {
+  .garden-layout { display: flex; flex-direction: column; overflow-y: auto; }
+  .garden-workspace { min-height: 390px; }
+  .garden-canvas-card { min-height: 360px; }
+  .garden-sidebar { width: 100%; min-height: 360px; }
+}
+
+@media (max-width: 520px) {
+  .garden-toolbar { height: auto; padding-top: .7rem; padding-bottom: .7rem; }
+  .garden-toolbar h1 { width: 100%; }
+  .garden-toolbar select { margin-left: auto; }
+  .garden-scene-scroll { padding: 3.2rem .75rem 2rem; }
+  .garden-credit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-tile, .garden-item { transition: none; }
+}
