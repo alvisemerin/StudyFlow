@@ -14,7 +14,7 @@ import { DISTRACTIONS } from '../components/Modals';
 import DayTimeline from '../components/DayTimeline';
 import { useNow } from '../components/useNow';
 import { GardenScene } from './GardenView';
-import { BACKGROUNDS } from '../lib/backgrounds';
+import { BACKGROUNDS, type FocusWallpaper } from '../lib/backgrounds';
 import FocusBackground from '../components/FocusBackground';
 import FlipClock from '../components/FlipClock';
 export { BACKGROUNDS } from '../lib/backgrounds';
@@ -55,6 +55,56 @@ function Pop({ open, onClose, children, className = '' }: any) {
     <>
       <div className="fixed inset-0 z-40" onMouseDown={onClose} />
       <div className={cx('absolute z-50 rounded-xl bg-[#1d1e21]/95 p-1.5 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-xl animate-pop', className)}>{children}</div>
+    </>
+  );
+}
+
+function WallpaperPicker({
+  selected,
+  filter,
+  onFilterChange,
+  onSelect,
+  reducedMotion,
+  onReducedMotionChange,
+}: {
+  selected: string;
+  filter: 'all' | 'live' | 'still';
+  onFilterChange: (filter: 'all' | 'live' | 'still') => void;
+  onSelect: (wallpaper: FocusWallpaper) => void;
+  reducedMotion: boolean;
+  onReducedMotionChange: (value: boolean) => void;
+}) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-1">
+        <div className="text-[12px] font-semibold">Your focus space</div>
+        <div className="flex gap-1">
+          {(['all', 'live', 'still'] as const).map((filterOption) => (
+            <button key={filterOption} onClick={() => onFilterChange(filterOption)} className={cx('rounded-full px-2 py-1 text-[10px] capitalize', filter === filterOption ? 'bg-white/20' : 'text-white/40 hover:bg-white/10')}>
+              {filterOption}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid max-h-[48vh] grid-cols-3 gap-1.5 overflow-y-auto p-1">
+        {BACKGROUNDS.filter((b) => filter === 'all' || (filter === 'live' ? (b.live || b.videoSrc) : (!b.live && !b.videoSrc))).map((b) => (
+          <button key={b.id} onClick={() => onSelect(b)} className={cx('overflow-hidden rounded-lg ring-2 transition', selected === b.id ? 'ring-white' : 'ring-transparent hover:ring-white/40')}>
+            <div className="relative h-16 w-full" title={b.description}>
+              {b.src ? <img src={b.src} className="h-full w-full object-cover" alt="" /> : b.id === 'paper' ? <div className="paper-bg h-full w-full" /> : <div className="h-full w-full" style={{ background: 'linear-gradient(135deg,#1f6f5c,#3b3f8f)' }} />}
+              <div className="absolute left-1 top-1 flex gap-1">
+                {b.videoSrc && <span className="rounded bg-black/75 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-sky-100">Video</span>}
+                {!b.videoSrc && b.live && <span className="rounded bg-black/75 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-emerald-100">Animated</span>}
+                {b.quality && <span className="rounded bg-black/75 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-amber-100">{b.quality}</span>}
+              </div>
+            </div>
+            <div className="bg-black/40 py-1 text-[10.5px]">{b.name}</div>
+          </button>
+        ))}
+      </div>
+      <label className="mt-2 flex items-center justify-between border-t border-white/10 px-2 py-2 text-[11px] text-white/60">
+        Pause live animations
+        <input type="checkbox" checked={reducedMotion} onChange={(e) => onReducedMotionChange(e.target.checked)} />
+      </label>
     </>
   );
 }
@@ -195,7 +245,9 @@ export default function FocusView() {
           {/* ring */}
           {superFocus ? <>
             <div className="mb-8 text-center"><div className="text-[11px] font-medium uppercase tracking-[.3em] text-white/45">{phaseText} {t.status === 'paused' ? '· paused' : ''}</div><div className="mt-2 max-w-2xl truncate px-6 text-[15px] text-white/70">{task?.title || t.intention || 'One thing at a time.'}</div></div>
-            <FlipClock ms={ms} reducedMotion={s.reducedMotion} countingUp={t.mode === 'stopwatch'} />
+            <div className="super-focus-clock-backdrop">
+              <FlipClock ms={ms} reducedMotion={s.reducedMotion} countingUp={t.mode === 'stopwatch'} />
+            </div>
           </> : <div className="relative flex items-center justify-center" style={{ width: ringSize, height: ringSize }}>
             <TickRing progress={progress} size={ringSize} color={paper ? '#3b3226' : color} lit={stopwatchLit} />
             <div className="flex flex-col items-center">
@@ -255,7 +307,13 @@ export default function FocusView() {
 
         {/* bottom toolbar */}
         {superFocus && <div className="mb-6 flex flex-wrap items-center justify-center gap-5 text-[11px] text-white/40">
-          <label className="flex items-center gap-3">Wallpaper opacity<input aria-label="Super Focus wallpaper opacity" type="range" min="0" max="0.45" step="0.01" value={s.superBgOpacity} onChange={(e) => app.updateSettings({ superBgOpacity: Number(e.target.value) })} className="w-24 accent-emerald-300" /><span className="w-7 tabular-nums">{Math.round(s.superBgOpacity * 100)}%</span></label>
+          <label className="flex items-center gap-3">Wallpaper opacity<input aria-label="Super Focus wallpaper opacity" type="range" min="0" max="1" step="0.01" value={s.superBgOpacity} onChange={(e) => app.updateSettings({ superBgOpacity: Number(e.target.value) })} className="w-24 accent-emerald-300" /><span className="w-7 tabular-nums">{Math.round(s.superBgOpacity * 100)}%</span></label>
+          <div className="relative">
+            <button onClick={() => setBgOpen(!bgOpen)} className="flex items-center gap-2 hover:text-white/80"><ImageIcon size={13} /> Wallpaper</button>
+            <Pop open={bgOpen} onClose={() => setBgOpen(false)} className="bottom-8 right-0 w-[410px]">
+              <WallpaperPicker selected={s.focusBg} filter={bgFilter} onFilterChange={setBgFilter} onSelect={(wallpaper) => app.updateSettings({ focusBg: wallpaper.id })} reducedMotion={s.reducedMotion} onReducedMotionChange={(value) => app.updateSettings({ reducedMotion: value })} />
+            </Pop>
+          </div>
           <button onClick={() => setSoundOpen(!soundOpen)} className="flex items-center gap-2 hover:text-white/80"><Music size={13} /> Music & sounds</button><span>Esc to return · Space to pause</span>
         </div>}
         {!superFocus && <>
@@ -294,19 +352,7 @@ export default function FocusView() {
             )}
           </Pop>
           <Pop open={bgOpen} onClose={() => setBgOpen(false)} className="bottom-16 right-0 w-[410px]">
-            <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-1"><div className="text-[12px] font-semibold">Your focus space</div><div className="flex gap-1">{(['all', 'live', 'still'] as const).map((f) => <button key={f} onClick={() => setBgFilter(f)} className={cx('rounded-full px-2 py-1 text-[10px] capitalize', bgFilter === f ? 'bg-white/20' : 'text-white/40 hover:bg-white/10')}>{f}</button>)}</div></div>
-            <div className="grid max-h-[48vh] grid-cols-3 gap-1.5 overflow-y-auto p-1">
-              {BACKGROUNDS.filter((b) => bgFilter === 'all' || (bgFilter === 'live' ? b.live : !b.live)).map((b) => (
-                <button key={b.id} onClick={() => app.updateSettings({ focusBg: b.id })} className={cx('overflow-hidden rounded-lg ring-2 transition', s.focusBg === b.id ? 'ring-white' : 'ring-transparent hover:ring-white/40')}>
-                  <div className="relative h-16 w-full" title={b.description}>
-                    {b.src ? <img src={b.src} className="h-full w-full object-cover" alt="" /> : b.id === 'paper' ? <div className="paper-bg h-full w-full" /> : <div className="h-full w-full" style={{ background: 'linear-gradient(135deg,#1f6f5c,#3b3f8f)' }} />}
-                    {b.live && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-emerald-200">● Live</span>}
-                  </div>
-                  <div className="bg-black/40 py-1 text-[10.5px]">{b.name}</div>
-                </button>
-              ))}
-            </div>
-            <label className="mt-2 flex items-center justify-between border-t border-white/10 px-2 py-2 text-[11px] text-white/60">Pause live animations<input type="checkbox" checked={s.reducedMotion} onChange={(e) => app.updateSettings({ reducedMotion: e.target.checked })} /></label>
+            <WallpaperPicker selected={s.focusBg} filter={bgFilter} onFilterChange={setBgFilter} onSelect={(wallpaper) => app.updateSettings({ focusBg: wallpaper.id })} reducedMotion={s.reducedMotion} onReducedMotionChange={(value) => app.updateSettings({ reducedMotion: value })} />
           </Pop>
         </div>
         </>}

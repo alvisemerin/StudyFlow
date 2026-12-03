@@ -1,121 +1,151 @@
 import { useMemo, useState } from 'react';
-import { Archive, Droplets, Info, Lock, Map as MapIcon, MousePointer2, Package, ShoppingBag, Sprout } from 'lucide-react';
+import { Archive, Droplets, Info, Lock, Map as MapIcon, MousePointer2, Package, ShoppingBag, Sprout, ZoomIn, ZoomOut } from 'lucide-react';
 import { useApp } from '../store/app';
 import { useUI } from '../store/ui';
 import { GARDEN_CATALOG, MAX_LAND, currentSeason, dropsForSession, gardenSize, landPrice, levelInfo } from '../lib/gamification';
 import { cx } from '../lib/utils';
-import Sprite from '../components/Sprite';
+import GardenSprite from '../components/GardenSprite';
 import './garden.css';
 
-function GardenBackdrop() {
-  return (
-    <svg viewBox="0 0 900 260" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="garden-sky-gradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#bce5f2" />
-          <stop offset=".58" stopColor="#dff2dd" />
-          <stop offset="1" stopColor="#edf5d9" />
-        </linearGradient>
-        <linearGradient id="garden-hill-gradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8fca93" />
-          <stop offset="1" stopColor="#5a9d68" />
-        </linearGradient>
-        <linearGradient id="garden-hill-far" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#b4d99b" />
-          <stop offset="1" stopColor="#81ba7a" />
-        </linearGradient>
-      </defs>
-      <rect width="900" height="260" fill="url(#garden-sky-gradient)" />
-      <circle cx="120" cy="56" r="27" fill="#fff8c9" opacity=".74" />
-      <circle cx="120" cy="56" r="43" fill="#fff8c9" opacity=".14" />
-      <path d="M0 171 C124 95 218 130 316 171 C417 214 496 105 608 145 C722 186 780 117 900 157 V260 H0Z" fill="url(#garden-hill-far)" opacity=".86" />
-      <path d="M0 205 C120 142 224 181 325 204 C430 228 509 151 606 188 C713 229 797 165 900 192 V260 H0Z" fill="url(#garden-hill-gradient)" opacity=".88" />
-      <path d="M0 189 C98 153 151 171 210 185 C305 206 375 169 449 178 C563 192 642 161 731 180 C804 196 850 177 900 166 V260 H0Z" fill="#4f945b" opacity=".3" />
-      <g fill="#3f8150" opacity=".58">
-        <path d="M20 189 q8 -26 16 0Z" /><path d="M40 187 q9 -36 18 0Z" /><path d="M73 191 q8 -30 16 0Z" />
-        <path d="M808 181 q9 -33 18 0Z" /><path d="M836 181 q8 -24 16 0Z" /><path d="M863 180 q10 -39 20 0Z" />
-      </g>
-    </svg>
-  );
-}
+const WORLD_IMAGE = './garden/world.jpg';
+const FLAT_ITEMS = new Set(['path', 'plank']);
 
-export function GardenScene({ tile = 56, interactive = true, placing, onTile, selectedId, onItem }: {
+type GardenSceneProps = {
   tile?: number;
   interactive?: boolean;
   placing?: string | null;
   onTile?: (x: number, y: number) => void;
   selectedId?: string | null;
   onItem?: (id: string) => void;
-}) {
+  compact?: boolean;
+};
+
+function isoCenter(x: number, y: number, rows: number, tile: number) {
+  return {
+    x: (x - y + rows) * tile,
+    y: ((x + y + 1) * tile) / 2,
+  };
+}
+
+export function GardenScene({ tile = 56, interactive = true, placing, onTile, selectedId, onItem, compact = tile <= 32 }: GardenSceneProps) {
   const { garden, sessions, settings } = useApp();
   const season = currentSeason(settings.season);
   const { cols, rows } = gardenSize(garden.land);
   const pomos = sessions.filter((s) => s.status === 'completed').length;
-  const items = [...garden.items].filter((i) => i.x < cols && i.y < rows).sort((a, b) => a.y - b.y);
-  const flat = new Set(['path', 'plank', 'pond']);
+  const items = garden.items
+    .filter((i) => i.x >= 0 && i.y >= 0 && i.x < cols && i.y < rows)
+    .sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.y - b.y || a.x - b.x);
+  const occupied = useMemo(() => new Set(items.map((item) => `${item.x}-${item.y}`)), [items]);
   const hasPlacement = interactive && Boolean(placing || selectedId);
   const [hover, setHover] = useState<[number, number] | null>(null);
 
+  const boardWidth = (cols + rows) * tile;
+  const boardHeight = ((cols + rows + 1) * tile) / 2;
+  const edge = Math.max(24, Math.round(tile * 0.8));
+  const topPad = Math.max(80, Math.round(tile * 1.75));
+  const sceneWidth = boardWidth + edge * 2;
+  const sceneHeight = boardHeight + topPad + edge;
+  const boardLeft = edge;
+  const boardTop = topPad;
+
+  const handleTileKey = (event: React.KeyboardEvent, x: number, y: number) => {
+    if (!interactive || event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!occupied.has(`${x}-${y}`)) onTile?.(x, y);
+  };
+
   return (
-    <div className="garden-scene" style={{ paddingTop: Math.round(tile * 0.75) }}>
-      <div className={cx('garden-sky', `season-${season}`)}><GardenBackdrop /></div>
+    <div
+      className={cx('garden-scene', compact && 'is-compact', `season-${season}`)}
+      style={{ width: sceneWidth, height: sceneHeight }}
+      data-cols={cols}
+      data-rows={rows}
+    >
+      <div className="garden-world" style={{ backgroundImage: `url(${WORLD_IMAGE})` }} aria-hidden="true" />
+      <div className="garden-world-shade" aria-hidden="true" />
       <div
         className={cx('garden-board', `season-${season}`, interactive && 'is-interactive', hasPlacement && 'has-placement')}
-        style={{ width: cols * tile, height: rows * tile + 12 }}
-        onClick={(e) => e.stopPropagation()}
+        style={{ left: boardLeft, top: boardTop, width: boardWidth, height: boardHeight }}
+        onClick={(event) => event.stopPropagation()}
+        aria-label={`Garden plot, ${cols} columns by ${rows} rows`}
       >
         <div className="garden-ground">
           {Array.from({ length: rows }).map((_, y) =>
             Array.from({ length: cols }).map((__, x) => {
-              const occupied = items.some((i) => i.x === x && i.y === y);
+              const point = isoCenter(x, y, rows, tile);
+              const isOccupied = occupied.has(`${x}-${y}`);
+              const isHovered = hover?.[0] === x && hover?.[1] === y;
               return (
                 <div
                   key={`${x}-${y}`}
-                  className={cx('garden-tile', occupied && 'is-occupied', hover?.[0] === x && hover?.[1] === y && 'is-hovered')}
-                  style={{ left: x * tile, top: y * tile, width: tile, height: tile }}
+                  role={interactive ? 'button' : undefined}
+                  tabIndex={interactive ? 0 : -1}
+                  aria-label={`Garden tile column ${x + 1}, row ${y + 1}${isOccupied ? ', occupied' : ', available'}`}
+                  aria-disabled={isOccupied || undefined}
+                  className={cx('garden-tile', isOccupied && 'is-occupied', isHovered && 'is-hovered')}
+                  style={{ left: point.x - tile, top: point.y - tile / 2, width: tile * 2, height: tile }}
                   onMouseEnter={() => interactive && setHover([x, y])}
                   onMouseLeave={() => setHover(null)}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (interactive && !occupied) onTile?.(x, y);
+                  onKeyDown={(event) => handleTileKey(event, x, y)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (interactive && !isOccupied) onTile?.(x, y);
                   }}
                 />
               );
             }),
           )}
-          {season === 'monsoon' && <div className="pointer-events-none absolute inset-0 opacity-20" style={{ background: 'repeating-linear-gradient(105deg, transparent 0 18px, rgba(255,255,255,.46) 18px 19px)' }} />}
         </div>
 
-        {items.filter((i) => flat.has(i.type)).concat(items.filter((i) => !flat.has(i.type))).map((it) => {
-          const cat = GARDEN_CATALOG.find((c) => c.type === it.type);
-          const since = pomos - it.placedAtPomos;
+        {items.map((item) => {
+          const cat = GARDEN_CATALOG.find((entry) => entry.type === item.type);
+          const since = pomos - item.placedAtPomos;
           const stage = cat?.grows ? (since >= 6 ? 2 : since >= 2 ? 1 : 0) : 2;
-          const growth = cat?.grows ? ` (${['sapling', 'growing', 'grown'][stage]}${stage < 2 ? ` · ${(stage === 0 ? 2 : 6) - since} more Pomodoro${(stage === 0 ? 2 : 6) - since > 1 ? 's' : ''} to grow` : ''})` : '';
-          return (
-            <div
-              key={it.id}
-              title={cat ? `${cat.name}${growth}` : ''}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (interactive) onItem?.(it.id);
+          const growth = cat?.grows
+            ? ` (${['sapling', 'growing', 'grown'][stage]}${stage < 2 ? ` · ${(stage === 0 ? 2 : 6) - since} more Pomodoro${(stage === 0 ? 2 : 6) - since > 1 ? 's' : ''} to grow` : ''})`
+            : '';
+          const point = isoCenter(item.x, item.y, rows, tile);
+          const itemLabel = `${cat?.name || item.type}${growth}, column ${item.x + 1}, row ${item.y + 1}`;
+          const className = cx(
+            'garden-item',
+            FLAT_ITEMS.has(item.type) && 'is-flat',
+            interactive && 'is-interactive',
+            selectedId === item.id && 'is-selected',
+            !settings.reducedMotion && ['tree', 'pine', 'cherry'].includes(item.type) && 'animate-sway',
+          );
+          const itemStyle = {
+            left: point.x,
+            top: point.y,
+            width: tile * (FLAT_ITEMS.has(item.type) ? 1.45 : 1.8),
+            height: tile * (FLAT_ITEMS.has(item.type) ? 1.15 : 1.9),
+            zIndex: 10 + item.x + item.y,
+          } as React.CSSProperties;
+          const content = <GardenSprite type={item.type} stage={stage} season={season} />;
+          return interactive ? (
+            <button
+              key={item.id}
+              type="button"
+              className={className}
+              style={itemStyle}
+              aria-label={itemLabel}
+              title={itemLabel}
+              onClick={(event) => {
+                event.stopPropagation();
+                onItem?.(item.id);
               }}
-              className={cx('garden-item', interactive && 'cursor-pointer', selectedId === it.id && 'is-selected', !flat.has(it.type) && !settings.reducedMotion && (it.type === 'tree' || it.type === 'pine' || it.type === 'cherry') && 'animate-sway')}
-              style={{ left: it.x * tile, top: it.y * tile, width: tile, height: tile }}
             >
-              <Sprite type={it.type} stage={stage} season={season} />
+              {content}
+            </button>
+          ) : (
+            <div key={item.id} className={className} style={itemStyle} aria-label={itemLabel} title={itemLabel}>
+              {content}
             </div>
           );
         })}
 
-        <div className="garden-fence" aria-hidden="true">
-          {Array.from({ length: 6 }).map((_, index) => <span className="garden-fence-post" key={index} />)}
-        </div>
-        <div className="garden-flower-border" aria-hidden="true">
-          <span /><span /><span /><span />
-        </div>
         {interactive && garden.items.length === 0 && !placing && (
-          <div className="garden-empty-hint">
-            <div className="rounded-xl px-4 py-2.5 text-center text-[12.5px] shadow">Pick an item from your inventory, then click a tile to plant it.</div>
+          <div className="garden-empty-hint" aria-hidden="true">
+            <div>Choose a plant or decoration, then select a meadow tile.</div>
           </div>
         )}
       </div>
@@ -139,12 +169,14 @@ export default function GardenView() {
   const [tab, setTab] = useState<'shop' | 'inventory'>('inventory');
   const [placing, setPlacing] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
   const lvl = levelInfo(app.xp);
   const { garden } = app;
   const season = currentSeason(app.settings.season);
   const inv = Object.entries(garden.inventory).filter(([, n]) => n > 0);
   const size = gardenSize(garden.land);
-  const tile = useMemo(() => Math.max(40, Math.min(64, Math.floor(Math.min(720 / size.cols, 480 / size.rows)))), [size.cols, size.rows]);
+  const baseTile = useMemo(() => Math.max(40, Math.min(64, Math.floor(Math.min(720 / size.cols, 480 / size.rows)))), [size.cols, size.rows]);
+  const tile = Math.round(baseTile * zoom);
   const focusDrops = app.sessions.reduce((total, session) => total + (session.kind === 'manual' ? 0 : dropsForSession(session.focusMin)), 0);
   const spentDrops = Math.max(0, garden.totalDrops - garden.drops);
 
@@ -158,7 +190,7 @@ export default function GardenView() {
       if (!useApp.getState().garden.inventory[placing]) setPlacing(null);
     }
   };
-  const selItem = garden.items.find((i) => i.id === selected);
+  const selItem = garden.items.find((item) => item.id === selected);
 
   return (
     <div className="garden-page flex h-full flex-col">
@@ -168,7 +200,12 @@ export default function GardenView() {
         <span className="chip bg-brand/10 py-1 text-[12px] text-brand"><Sprout size={13} /> Lv {lvl.level} {lvl.rank}</span>
         <span className="chip bg-black/5 py-1 text-[12px] capitalize muted dark:bg-white/10">{season}</span>
         <div className="flex-1" />
-        <select value={app.settings.season} onChange={(e) => app.updateSettings({ season: e.target.value as any })} className="no-drag btn-soft h-8 px-2 text-[12px] outline-none">
+        <div className="garden-zoom-controls no-drag" aria-label="Garden zoom">
+          <button type="button" className="btn-soft" aria-label="Zoom out" disabled={zoom <= 0.85} onClick={() => setZoom((value) => Math.max(0.85, +(value - 0.05).toFixed(2)))}><ZoomOut size={14} /></button>
+          <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+          <button type="button" className="btn-soft" aria-label="Zoom in" disabled={zoom >= 1.15} onClick={() => setZoom((value) => Math.min(1.15, +(value + 0.05).toFixed(2)))}><ZoomIn size={14} /></button>
+        </div>
+        <select value={app.settings.season} onChange={(event) => app.updateSettings({ season: event.target.value as any })} className="no-drag btn-soft h-8 px-2 text-[12px] outline-none">
           {['auto', 'spring', 'summer', 'monsoon', 'autumn', 'winter'].map((s) => <option key={s} value={s}>{s === 'auto' ? 'Season: auto' : s[0].toUpperCase() + s.slice(1)}</option>)}
         </select>
       </header>
@@ -212,7 +249,7 @@ export default function GardenView() {
                     const c = GARDEN_CATALOG.find((x) => x.type === type);
                     return (
                       <button key={type} onClick={() => { setSelected(null); setPlacing(placing === type ? null : type); }} className={cx('relative flex flex-col items-center rounded-xl border p-2 transition', placing === type ? 'border-accent bg-accent/5' : 'border-black/[0.06] hover:border-black/15 dark:border-white/10')}>
-                        <div className="h-12 w-12 overflow-visible pt-1"><Sprite type={type} season={season} /></div>
+                        <div className="h-12 w-12 overflow-visible pt-1"><GardenSprite type={type} season={season} /></div>
                         <div className="mt-1 truncate text-[11px] font-medium">{c?.name}</div>
                         <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 px-1.5 text-[10px] font-semibold text-white">{n}</span>
                       </button>
@@ -234,7 +271,7 @@ export default function GardenView() {
                   const afford = garden.drops >= c.price;
                   return (
                     <div key={c.type} className={cx('flex items-center gap-3 rounded-xl border border-black/[0.05] p-2 dark:border-white/[0.07]', locked && 'opacity-55')}>
-                      <div className="h-11 w-11 shrink-0 rounded-lg bg-black/[0.03] p-1 dark:bg-white/5"><Sprite type={c.type} season={season} /></div>
+                      <div className="h-11 w-11 shrink-0 rounded-lg bg-black/[0.03] p-1 dark:bg-white/5"><GardenSprite type={c.type} season={season} /></div>
                       <div className="min-w-0 flex-1"><div className="text-[12.5px] font-medium">{c.name}</div><div className="truncate text-[11px] muted">{c.desc}</div></div>
                       {locked ? (
                         <span className="chip bg-black/5 text-[10.5px] muted dark:bg-white/10"><Lock size={10} /> Lv {c.level}</span>

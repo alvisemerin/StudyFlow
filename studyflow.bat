@@ -26,7 +26,7 @@ if "%ACTION%"=="dev" goto dev
 if "%ACTION%"=="check" goto check
 if "%ACTION%"=="build" goto build
 if "%ACTION%"=="package" goto package
-echo StudyFlow 1.1 helper
+echo StudyFlow 1.2 helper
 echo Usage: studyflow.bat [install^|desktop^|dev^|check^|build^|package]
 echo Default: desktop - builds and opens Electron, no second server required.
 pause

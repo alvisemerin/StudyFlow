@@ -5,7 +5,7 @@ cd "$ROOT"
 
 usage() {
   cat <<'EOF'
-StudyFlow 1.1 helper
+StudyFlow 1.2 helper
 Usage: ./studyflow.sh [command]   (default: desktop)
 
   install        Install npm dependencies (Node.js 22.12+ required)
@@ -48,7 +48,7 @@ case "${1:-desktop}" in
     else
       npx electron .
     fi ;;
-  desktop-safe) npm start ;;
+  desktop-safe) npm run start:safe ;;
   check) npm run typecheck ;;
   build) npm run build ;;
   package) npm run dist ;;

@@ -1,6 +1,7 @@
 // StudyFlow — Electron main process (CommonJS so it works regardless of package "type")
 const { app, BrowserWindow, Tray, Menu, ipcMain, Notification, nativeImage, shell, screen } = require('electron');
 const path = require('path');
+const { registerCloudIPC } = require('./cloud.cjs');
 
 const isMac = process.platform === 'darwin';
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || (process.argv.includes('--dev') ? 'http://localhost:5173' : undefined);
@@ -14,6 +15,9 @@ let tray = null;
 let lastState = null;
 let miniWanted = false;
 let quitting = false;
+
+// Cloud IPC is registered once, but every handler validates its sender frame.
+registerCloudIPC();
 
 if (process.platform === 'win32') app.setAppUserModelId('com.studyflow.app');
 

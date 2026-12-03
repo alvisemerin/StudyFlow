@@ -1,10 +1,10 @@
 .flip-clock { --plate-w: clamp(130px,19vw,270px); --plate-h: clamp(155px,23vw,310px); --plate-font: clamp(100px,14.4vw,207px); display:flex; align-items:flex-start; justify-content:center; gap:clamp(8px,1.3vw,22px); font-variant-numeric:tabular-nums; user-select:none; }
 .flip-column { display:flex; flex-direction:column; align-items:center; }
 .flip-plate { position:relative; width:var(--plate-w); height:var(--plate-h); perspective:1100px; border-radius:16px; box-shadow:0 22px 55px #0008,0 1px 0 #ffffff17 inset; font-size:var(--plate-font); line-height:var(--plate-h); font-weight:600; letter-spacing:-.055em; color:#f2f4f4; }
-.flip-half { position:absolute; left:0; right:0; height:50%; overflow:hidden; backface-visibility:hidden; text-align:center; background:#25292d; }
+.flip-half { position:absolute; left:0; right:0; height:50%; overflow:hidden; backface-visibility:hidden; text-align:center; background:rgba(37,41,45,.94); }
 .flip-half span { display:block; width:100%; height:var(--plate-h); line-height:var(--plate-h); padding-right:.05em; }
-.flip-top { top:0; border-radius:16px 16px 0 0; background:linear-gradient(#2a2f34,#25292e); transform-origin:center bottom; color:#e2e6e8; }
-.flip-bottom { bottom:0; border-radius:0 0 16px 16px; background:linear-gradient(#202428,#252a2e); transform-origin:center top; }
+.flip-top { top:0; border-radius:16px 16px 0 0; background:linear-gradient(rgba(42,47,52,.96),rgba(37,42,46,.96)); transform-origin:center bottom; color:#e2e6e8; }
+.flip-bottom { bottom:0; border-radius:0 0 16px 16px; background:linear-gradient(rgba(32,36,40,.96),rgba(37,42,46,.96)); transform-origin:center top; }
 .flip-bottom span { margin-top:calc(var(--plate-h) / -2); }
 .flip-animation { position:absolute; inset:0; perspective:1100px; pointer-events:none; }
 .flip-old { z-index:2; animation:flip-away .3s ease-in forwards; }
@@ -12,13 +12,14 @@
 .flip-seam { position:absolute; z-index:5; top:calc(50% - 1px); left:0; right:0; height:2px; background:#080b0e; box-shadow:0 1px 1px #ffffff0d; }
 .flip-pin { position:absolute; top:calc(50% - 8px); z-index:6; width:5px; height:16px; border-radius:3px; background:linear-gradient(90deg,#13171b,#596269,#15191c); box-shadow:0 0 3px #000; }
 .flip-pin-left { left:3px; } .flip-pin-right { right:3px; }
-.flip-unit { margin-top:22px; font-size:10px; letter-spacing:.3em; text-transform:uppercase; color:#b2babe; font-weight:500; }
-.flip-colon { font-size:clamp(42px,6vw,90px); line-height:var(--plate-h); color:#e3e8e755; font-weight:300; }
+.flip-unit { margin-top:22px; border-radius:999px; background:rgba(7,11,13,.76); box-shadow:0 5px 16px rgba(0,0,0,.25); padding:5px 9px; font-size:10px; letter-spacing:.3em; text-transform:uppercase; color:#e4eaec; text-shadow:0 1px 3px #000; font-weight:600; }
+.flip-colon { font-size:clamp(42px,6vw,90px); line-height:var(--plate-h); color:#f0f5f7cc; font-weight:300; text-shadow:0 3px 18px #0009; }
+.super-focus-clock-backdrop { position:relative; border-radius:34px; padding:clamp(18px,2.8vw,38px) clamp(16px,3vw,48px) clamp(12px,2vw,28px); background:radial-gradient(ellipse at center,rgba(5,9,12,.56) 0%,rgba(5,9,12,.3) 46%,transparent 76%); }
 @keyframes flip-away { from {transform:rotateX(0deg);filter:brightness(1)} to {transform:rotateX(-90deg);filter:brightness(.45)} }
 @keyframes flip-arrive { from {transform:rotateX(90deg);filter:brightness(.45)} to {transform:rotateX(0deg);filter:brightness(1)} }
 .super-focus-shell { background:#080c10; }
 .super-focus-content { animation:super-reveal .7s ease; }
 @keyframes super-reveal { from {opacity:0;transform:translateY(10px)} to {opacity:1;transform:translateY(0)} }
 .reduce-motion .flip-old,.reduce-motion .flip-new { animation:none;transform:none; }
-@media (max-width: 700px) { .flip-clock { --plate-w:24vw; --plate-h:29vw; --plate-font:22vw; gap:5px; } .flip-plate { border-radius:10px; } .flip-colon { font-size:6vw; } .flip-unit {font-size:8px;letter-spacing:.15em;} }
+@media (max-width: 700px) { .flip-clock { --plate-w:24vw; --plate-h:29vw; --plate-font:22vw; gap:5px; } .flip-plate { border-radius:10px; } .flip-colon { font-size:6vw; } .flip-unit {font-size:8px;letter-spacing:.15em;} .super-focus-clock-backdrop { padding-inline:8px; border-radius:24px; } }
 @media (prefers-reduced-motion: reduce) { .flip-old,.flip-new { animation:none;transform:none; } .super-focus-content {animation:none;} }

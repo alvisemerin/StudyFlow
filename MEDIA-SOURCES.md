@@ -1,8 +1,8 @@
-# StudyFlow 1.1 media sources
+# StudyFlow 1.2 media sources
 
 ## Wallpapers
 
-The original five photo wallpapers and the new Bamboo Grove, Cozy Cabin, Quiet Coast and transparent leafy branch were generated for StudyFlow. Live wallpapers are locally rendered animation layers: moving branches, falling dew, rain, fireflies, water shimmer, stars and aurora. They are not streamed videos. Reduced motion disables the live animation.
+The original five photo wallpapers and the new Bamboo Grove, Cozy Cabin, Quiet Coast and transparent leafy branch were generated for StudyFlow. Live wallpapers are locally rendered animation layers: moving branches, falling dew, rain, fireflies, water shimmer, stars and aurora. These original animated layers are not streamed videos. Version 1.2 also includes a separate locally played 1080p video. Reduced motion disables the live animation.
 
 ## Bundled music
 
@@ -20,3 +20,7 @@ The Holizna Lo-Fi and Chill collection was researched but is **not** bundled; it
 ## Personal soundtrack imports
 
 StudyFlow can import audio files a user legally owns into local IndexedDB storage. No Interstellar soundtrack is bundled or downloaded. Imported audio remains on that computer and is not part of task JSON backups. Keep original files and reimport them on another device. Film soundtrack redistribution requires the appropriate rights.
+
+## New 1.2 art and native high-resolution photograph
+
+See [docs/v1.2/MEDIA-NOTES.md](docs/v1.2/MEDIA-NOTES.md) for measured resolutions, the Mathias Reding / Pexels native 6240 × 4160 leaf photograph and its license, original 1080p live footage, original 2816 × 1584 scenes and the original farm-world/sprite atlas. No Township assets are rendered in the app.

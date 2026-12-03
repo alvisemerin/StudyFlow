@@ -23,6 +23,7 @@ import RevisionView from './views/RevisionView';
 import ExamsView from './views/ExamsView';
 import HabitsView from './views/HabitsView';
 import SettingsView from './views/SettingsView';
+import { initializeCloudSync } from './lib/cloud';
 
 function useEngine() {
   useEffect(() => {
@@ -180,6 +181,7 @@ function useShortcuts() {
 }
 
 export default function App() {
+  useEffect(() => initializeCloudSync(), []);
   useEngine();
   useShortcuts();
   const view = useUI((s) => s.view);

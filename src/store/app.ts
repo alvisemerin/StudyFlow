@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   accent: 'tomato',
   focusBg: 'fern',
-  superBgOpacity: 0.16,
+  superBgOpacity: 0.75,
   reducedMotion: false,
   soundsOnlyDuringFocus: false,
   weekStartsOn: 1,
@@ -146,6 +146,24 @@ interface AppState {
   importData: (data: any) => void;
   resetAll: () => void;
   loadDemo: () => void;
+}
+
+/** Progress that is safe to move between StudyFlow devices. Active timer state,
+ * audio blobs and import metadata deliberately do not belong here. */
+export interface StudySnapshot {
+  settings: Settings;
+  projects: Project[];
+  tasks: Task[];
+  sessions: Session[];
+  cards: Flashcard[];
+  mistakes: Mistake[];
+  exams: Exam[];
+  habits: Habit[];
+  garden: Garden;
+  xp: number;
+  reviews: number;
+  restDays: Record<string, boolean>;
+  seenBadges: string[];
 }
 
 const NEXT_INTERVALS = [1, 3, 7, 14, 30, 60, 120];
@@ -469,19 +487,44 @@ export const useApp = create<AppState>()(
       merge: (persisted: any, current) => ({
         ...current,
         ...persisted,
-        settings: { ...DEFAULT_SETTINGS, ...(persisted?.settings || {}) },
+        settings: {
+          ...DEFAULT_SETTINGS,
+          ...(persisted?.settings || {}),
+          // Lift only the previous release's exact default; keep user-adjusted values.
+          superBgOpacity: persisted?.settings?.superBgOpacity === 0.16
+            ? DEFAULT_SETTINGS.superBgOpacity
+            : persisted?.settings?.superBgOpacity ?? DEFAULT_SETTINGS.superBgOpacity,
+        },
       }),
     },
   ),
 );
 
 export function exportJSON() {
-  const s = useApp.getState();
-  const { settings, projects, tasks, sessions, cards, mistakes, exams, habits, garden, xp, reviews, restDays, seenBadges } = s;
+  const snapshot = getStudySnapshot();
   return JSON.stringify(
-    { app: 'StudyFlow', version: 1, exportedAt: new Date().toISOString(), settings, projects, tasks, sessions, cards, mistakes, exams, habits, garden, xp, reviews, restDays, seenBadges },
+    { app: 'StudyFlow', version: 1, exportedAt: new Date().toISOString(), ...snapshot },
     null, 2,
   );
+}
+
+export function getStudySnapshot(): StudySnapshot {
+  const s = useApp.getState();
+  return {
+    settings: s.settings,
+    projects: s.projects,
+    tasks: s.tasks,
+    sessions: s.sessions,
+    cards: s.cards,
+    mistakes: s.mistakes,
+    exams: s.exams,
+    habits: s.habits,
+    garden: s.garden,
+    xp: s.xp,
+    reviews: s.reviews,
+    restDays: s.restDays,
+    seenBadges: s.seenBadges,
+  };
 }
 
 export function exportSessionsCSV() {

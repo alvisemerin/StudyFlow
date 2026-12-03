@@ -8,6 +8,7 @@ import { cx, download, todayKey } from '../lib/utils';
 import { ACCENT_HEX } from '../lib/actions';
 import { desktop } from '../lib/desktop';
 import type { Settings } from '../lib/types';
+import CloudAccount from '../components/CloudAccount';
 
 function Section({ icon: Icon, title, children }: { icon: any; title: string; children: ReactNode }) {
   return (
@@ -101,13 +102,17 @@ export default function SettingsView() {
                   {BACKGROUNDS.map((b) => (
                     <button key={b.id} onClick={() => set({ focusBg: b.id })} className={cx('relative h-14 overflow-hidden rounded-lg border-2 transition', s.focusBg === b.id ? 'border-accent' : 'border-transparent')}>
                       {b.src ? <img src={b.src} className="h-full w-full object-cover" alt="" /> : <div className={cx('h-full w-full', b.id === 'aurora' ? 'bg-gradient-to-br from-indigo-600 via-fuchsia-500 to-teal-400' : 'paper-bg')} />}
-                      {b.live && <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[8px] font-medium text-emerald-200">LIVE</span>}
+                      <div className="absolute left-1 top-1 flex gap-1">
+                        {b.videoSrc && <span className="rounded bg-black/75 px-1 py-0.5 text-[8px] font-medium text-sky-100">VIDEO</span>}
+                        {!b.videoSrc && b.live && <span className="rounded bg-black/75 px-1 py-0.5 text-[8px] font-medium text-emerald-100">ANIMATED</span>}
+                        {b.quality && <span className="rounded bg-black/75 px-1 py-0.5 text-[8px] font-medium text-amber-100">{b.quality}</span>}
+                      </div>
                       <span className="absolute inset-x-0 bottom-0 bg-black/45 px-1 text-[9.5px] text-white">{b.name}</span>
                     </button>
                   ))}
                 </div>
               </div>
-              <Row label="Super Focus wallpaper opacity" sub="Lower values make the flip clock stand out"><div className="flex items-center gap-2"><input aria-label="Super Focus wallpaper opacity" type="range" min="0" max="0.45" step="0.01" value={s.superBgOpacity} onChange={(e) => set({ superBgOpacity: Number(e.target.value) })} className="w-24" /><span className="w-8 text-right text-[11px] tabular-nums muted">{Math.round(s.superBgOpacity * 100)}%</span></div></Row>
+              <Row label="Super Focus wallpaper opacity" sub="Keep more of the wallpaper visible behind the local clock vignette"><div className="flex items-center gap-2"><input aria-label="Super Focus wallpaper opacity" type="range" min="0" max="1" step="0.01" value={s.superBgOpacity} onChange={(e) => set({ superBgOpacity: Number(e.target.value) })} className="w-24" /><span className="w-8 text-right text-[11px] tabular-nums muted">{Math.round(s.superBgOpacity * 100)}%</span></div></Row>
               <Row label="Reduce motion" sub="Pause live wallpaper and flip animations"><Toggle on={s.reducedMotion} onChange={(v) => set({ reducedMotion: v })} /></Row>
               <Row label="Week starts on">
                 <div className="seg"><button data-on={s.weekStartsOn === 1} onClick={() => set({ weekStartsOn: 1 })}>Monday</button><button data-on={s.weekStartsOn === 0} onClick={() => set({ weekStartsOn: 0 })}>Sunday</button></div>
@@ -125,13 +130,14 @@ export default function SettingsView() {
               <Row label="Load demo history" sub="Adds 6 weeks of sample sessions to explore reports"><button className="btn-soft h-8" onClick={() => { app.loadDemo(); toast({ text: 'Demo data loaded', sub: 'Open Reports to explore', tone: 'info' }); }}>Load demo</button></Row>
               <Row label="Reset everything" sub="Deletes all data on this device"><button className="btn-soft h-8 text-red-500" onClick={() => { if (confirm('Delete ALL StudyFlow data on this device? Export a backup first if you want to keep it.')) app.resetAll(); }}><RotateCcw size={13} /> Reset</button></Row>
             </Section>
+            <CloudAccount />
             <Section icon={Shield} title="Privacy">
               <div className="py-2.5 text-[12.5px] leading-relaxed muted">StudyFlow works fully offline. Your tasks, sessions, notes and reflections are stored only on this computer, with no account, tracking or ads. Export a backup to move your data to another device.</div>
             </Section>
             <Section icon={Info} title="About">
               <div className="flex items-center gap-3 py-2.5">
                 <img src="./icon.png" className="h-12 w-12 rounded-xl" alt="" />
-                <div><div className="text-[14px] font-semibold">StudyFlow 1.1.0</div><div className="text-[12px] muted">Focus, plan and grow. {d ? `Desktop app · ${d.platform}` : 'Web preview'}</div></div>
+                <div><div className="text-[14px] font-semibold">StudyFlow 1.2.0</div><div className="text-[12px] muted">Focus, plan and grow. {d ? `Desktop app · ${d.platform}` : 'Web preview'}</div></div>
                 <button className="btn-soft ml-auto h-8" onClick={() => useUI.getState().setShortcutsOpen(true)}>Keyboard shortcuts</button>
               </div>
             </Section>

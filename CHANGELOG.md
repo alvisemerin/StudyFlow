@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+- Made ordinary npm start platform-aware: Ubuntu uses the same trusted-local-content sandbox fallback as the .sh helper; start:safe preserves normal sandboxing.
+
+- Increased Super Focus wallpaper visibility to 75% by default; migrated only the previous 16% default and preserved custom values. Full 0–100% control remains.
+- Added offline photorealistic 1080p dew-leaf video, a native 6240 × 4160 licensed photograph and two original 2.8K scenes, with accurate quality badges and static reduced-motion fallback.
+- Replaced the garden presentation with original isometric farm scenery and transparent sprite artwork while retaining grid, planting, growth, credits and shop mechanics.
+- Added an optional managed account portal with registration, password login, recovery codes, optional WebAuthn passkeys, explicit browser device approval and device revocation.
+- Added Electron main-process account credentials using OS secure storage when available; Linux basic_text is not used for persistent credentials.
+- Added explicit first-link upload/download choices, revision-checked snapshots, offline use, conflict choices and local backup before a cloud replacement. Imported audio and active timers remain local.
+- Cloud activation requires a published stable HTTPS origin. Email verification/reset mail, distributed rate limits and operational backups are not included.
+
 ## 1.1.0
 
 - Expanded the wallpaper library to 16 choices with 7 offline animated scenes, including moving leaves and falling droplets, live labels, animation pause and reduced-motion support.
