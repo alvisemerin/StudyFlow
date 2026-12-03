@@ -1,0 +1,11 @@
+{
+  "scene": "rainy-window-retreat",
+  "hybrid": true,
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "durationSeconds": 8,
+  "effects": "Scene-masked reproducible motion composited over AI source",
+  "input": "/home/ubuntu/studyflow-media-v123/selected/rainy-window-retreat.mp4",
+  "output": "/home/ubuntu/studyflow-media-v123/hybrid/rainy-window-retreat.mp4"
+}

@@ -1,0 +1,19 @@
+{
+  "version": "1.2.4",
+  "result": "passed",
+  "timerEditor": "hidden until timer click; toggle, keyboard, outside commit, Close, Escape and Super Focus passed",
+  "videoChoicesTested": [
+    "dew-4k",
+    "rain-kissed-live",
+    "alpine-4k",
+    "cabin-4k",
+    "dewdrop",
+    "cabin-live",
+    "fireflies",
+    "tide",
+    "stargaze",
+    "aurora"
+  ],
+  "rendererErrors": [],
+  "profile": "disposable test profile"
+}

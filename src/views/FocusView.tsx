@@ -29,6 +29,56 @@ const BREAK_TIPS = [
   'Step outside for some fresh air.',
 ];
 
+const POMODORO_PRESETS = [15, 25, 45] as const;
+const BREAK_PRESETS = [5, 10, 15, 20] as const;
+
+function MinuteControl({
+  label,
+  value,
+  presets,
+  onChange,
+  max = 180,
+}: {
+  label: string;
+  value: number;
+  presets: readonly number[];
+  onChange: (value: number) => void;
+  max?: number;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const uniquePresets = Array.from(new Set(presets));
+  const commit = () => {
+    const next = Number(draft);
+    if (Number.isInteger(next) && next >= 1 && next <= max) onChange(next);
+    else setDraft(String(value));
+  };
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <span className="w-[68px] shrink-0 text-[11px] text-white/60">{label}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-1">
+        {uniquePresets.map((minutes) => (
+          <button key={minutes} aria-pressed={value === minutes} onClick={() => { setDraft(String(minutes)); onChange(minutes); }} className={cx('rounded-md px-1.5 py-1 text-[10px] tabular-nums', value === minutes ? 'bg-white text-black' : 'bg-white/10 hover:bg-white/20')}>
+            {minutes}
+          </button>
+        ))}
+        <input
+          aria-label={`${label} minutes`}
+          type="number"
+          min={1}
+          max={max}
+          step={1}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); e.currentTarget.blur(); } }}
+          className="ml-auto w-[56px] rounded-md bg-white/10 px-1 py-1 text-center text-[11px] tabular-nums outline-none ring-0 focus:bg-white/20"
+        />
+      </div>
+    </div>
+  );
+}
+
 function TickRing({ progress, size, color, lit }: { progress: number; size: number; color: string; lit?: number }) {
   const ticks = 72;
   const r = size / 2 - 4;
@@ -119,6 +169,9 @@ export default function FocusView() {
   const [modeOpen, setModeOpen] = useState(false);
   const [bgOpen, setBgOpen] = useState(false);
   const [distractOpen, setDistractOpen] = useState(false);
+  const [durationOpen, setDurationOpen] = useState(false);
+  const durationTriggerRef = useRef<HTMLButtonElement>(null);
+  const durationPanelRef = useRef<HTMLDivElement>(null);
   const [superFocus, setSuperFocus] = useState(false);
   const [bgFilter, setBgFilter] = useState<'all' | 'live' | 'still'>('all');
   const superHadFullscreen = useRef(false);
@@ -140,6 +193,16 @@ export default function FocusView() {
   const todaySessions = app.sessions.filter((x) => new Date(x.start).toDateString() === new Date().toDateString());
   const todayMin = todaySessions.reduce((a, x) => a + x.focusMin, 0) + (t.phase === 'focus' && t.status !== 'idle' ? elapsedMs(t) / 60000 : 0);
   const todayTasks = app.tasks.filter((x) => matchFilter(x, 'today')).slice(0, 8);
+  const updatePomodoroMinutes = (key: 'focusMin' | 'shortMin' | 'longMin', raw: number) => {
+    const value = Math.max(1, Math.min(180, Number.isFinite(raw) ? Math.trunc(raw) : 1));
+    if (key === 'focusMin') app.updateSettings({ focusMin: value });
+    else if (key === 'shortMin') app.updateSettings({ shortMin: value });
+    else app.updateSettings({ longMin: value });
+  };
+  const updateCountdownMinutes = (raw: number) => {
+    const value = Math.max(1, Math.min(600, Number.isFinite(raw) ? Math.trunc(raw) : 1));
+    app.updateSettings({ countdownMin: value });
+  };
 
   useEffect(() => {
     const onFs = () => setFs(!!document.fullscreenElement);
@@ -157,15 +220,36 @@ export default function FocusView() {
     return () => { document.removeEventListener('fullscreenchange', onFs); window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); };
   }, []);
 
+  useEffect(() => {
+    if (!durationOpen) return;
+    // Click runs after input blur, so an outside click still commits valid minutes.
+    const onOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!durationPanelRef.current?.contains(target) && !durationTriggerRef.current?.contains(target)) setDurationOpen(false);
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setDurationOpen(false);
+      durationTriggerRef.current?.focus();
+    };
+    document.addEventListener('click', onOutside);
+    window.addEventListener('keydown', onEscape, true);
+    return () => { document.removeEventListener('click', onOutside); window.removeEventListener('keydown', onEscape, true); };
+  }, [durationOpen]);
+  useEffect(() => { if (isBreak) setDurationOpen(false); }, [isBreak]);
+
   const toggleFs = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
   const leaveSuper = () => {
     setSuperFocus(false);
+    setDurationOpen(false);
     superHadFullscreen.current = false;
     if (document.fullscreenElement) void document.exitFullscreen();
   };
   const toggleSuper = async () => {
     if (superFocus) { leaveSuper(); return; }
-    setSuperFocus(true); setModeOpen(false); setBgOpen(false); setTaskPick(false);
+    setSuperFocus(true); setModeOpen(false); setBgOpen(false); setTaskPick(false); setDurationOpen(false);
     try {
       if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
       superHadFullscreen.current = true;
@@ -176,7 +260,7 @@ export default function FocusView() {
   useEffect(() => {
     if (!superFocus) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); leaveSuper(); }
+      if (e.key === 'Escape' && !durationOpen) { e.preventDefault(); e.stopImmediatePropagation(); leaveSuper(); }
     };
     const onFullscreen = () => {
       if (document.fullscreenElement) superHadFullscreen.current = true;
@@ -185,21 +269,53 @@ export default function FocusView() {
     window.addEventListener('keydown', onKey, true);
     document.addEventListener('fullscreenchange', onFullscreen);
     return () => { window.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', onFullscreen); };
-  }, [superFocus]);
+  }, [superFocus, durationOpen]);
   const close = () => { if (document.fullscreenElement) void document.exitFullscreen(); setFocusOpen(false); };
 
   const ringSize = 400;
   const stopwatchLit = t.mode === 'stopwatch' ? Math.round(((ms / 1000) % 60) / 60 * 72) : undefined;
   const modeLabel: Record<TimerMode, string> = { pomodoro: 'Pomodoro', stopwatch: 'Stopwatch', countdown: 'Countdown' };
+  const capturedMinutes = t.status === 'idle' ? null : t.mode === 'stopwatch' ? Math.floor(elapsedMs(t) / 60000) : Math.max(1, Math.round(t.durationMs / 60000));
+  const savedDuration = t.mode === 'pomodoro' ? s.focusMin : t.mode === 'countdown' ? s.countdownMin : null;
 
   const phaseText = isBreak
     ? t.phase === 'long' ? 'Long break' : 'Short break'
     : t.mode === 'pomodoro' ? `Focus · round ${(t.round % s.longEvery) + 1} of ${s.longEvery}` : modeLabel[t.mode];
 
+  const timerButtonProps = {
+    ref: durationTriggerRef,
+    type: 'button' as const,
+    disabled: isBreak,
+    'aria-label': 'Change timer duration',
+    'aria-expanded': durationOpen,
+    'aria-controls': 'focus-duration-editor',
+    title: 'Click to change timer duration',
+    onClick: () => setDurationOpen((open) => !open),
+  };
+  const durationEditor = (
+    <div ref={durationPanelRef} id="focus-duration-editor" role="region" aria-label="Timer duration" onKeyDown={(event) => event.stopPropagation()} className={cx('absolute left-1/2 z-30 mt-2 max-h-[min(320px,calc(100dvh-10rem))] w-[430px] max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-2xl bg-black/75 px-4 py-3 text-left text-white shadow-2xl ring-1 ring-white/15 backdrop-blur-md', superFocus ? 'top-full' : 'top-[calc(50%+4rem)]')}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-white/90"><span className="h-2 w-2 rounded-full bg-accent" /> Timer duration</div>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-white/60"><span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-white/85">{modeLabel[t.mode]}</span>{t.mode === 'countdown' && <span>independent of Pomodoro</span>}</div>
+        </div>
+        <button type="button" onClick={() => { setDurationOpen(false); durationTriggerRef.current?.focus(); }} aria-label="Close timer duration" className="order-last rounded-lg p-1.5 text-white/65 hover:bg-white/10 hover:text-white"><X size={15} /></button>
+        <button onClick={() => setModeOpen(!modeOpen)} aria-expanded={modeOpen} aria-label="Change timer mode" className="shrink-0 rounded-lg bg-white/10 px-2.5 py-1.5 text-[10.5px] font-medium text-white/75 hover:bg-white/20 hover:text-white">Change mode</button>
+      </div>
+      <div className="mt-2 text-[11px] leading-snug text-white/55">
+        {t.status !== 'idle' && capturedMinutes !== null ? <><span>Captured duration: <strong className="font-semibold text-white/80">{capturedMinutes} min</strong></span>{savedDuration !== null && <span> · Saved next {t.mode === 'pomodoro' ? 'Pomodoro' : 'Countdown'}: <strong className="font-semibold text-white/80">{savedDuration} min</strong></span>}</> : t.mode === 'pomodoro' ? <span>Saved next Pomodoro: <strong className="font-semibold text-white/80">{s.focusMin} min</strong></span> : t.mode === 'countdown' ? <span>Countdown: <strong className="font-semibold text-white/80">{s.countdownMin} min</strong> · no breaks</span> : <span>Counts up until you stop.</span>}
+      </div>
+      {t.mode === 'pomodoro' && <MinuteControl label="Focus" value={s.focusMin} presets={POMODORO_PRESETS} onChange={(value) => updatePomodoroMinutes('focusMin', value)} />}
+      {t.mode === 'pomodoro' && <><div className="mt-1 border-t border-white/10 pt-2 text-[10px] font-semibold uppercase tracking-[.12em] text-white/40">Break lengths</div><MinuteControl label="Short break" value={s.shortMin} presets={BREAK_PRESETS} onChange={(value) => updatePomodoroMinutes('shortMin', value)} /><MinuteControl label="Long break" value={s.longMin} presets={BREAK_PRESETS} onChange={(value) => updatePomodoroMinutes('longMin', value)} /></>}
+      {t.mode === 'countdown' && <MinuteControl label="Countdown" value={s.countdownMin} presets={[15, 25, 45]} max={600} onChange={updateCountdownMinutes} />}
+      {t.mode === 'stopwatch' && <div className="pt-2 text-[11px] text-white/45">Stopwatch has no preset duration.</div>}
+    </div>
+  );
+
   return (
     <div className={cx('fixed inset-0 z-[60] flex overflow-hidden text-white animate-fade', superFocus ? 'super-focus-shell' : 'bg-black')}>
       {/* background */}
-      <FocusBackground wallpaper={bg} reducedMotion={s.reducedMotion} opacity={superFocus ? s.superBgOpacity : 1} />
+      <FocusBackground wallpaper={bg} reducedMotion={s.reducedMotion} onEnableMotion={() => app.updateSettings({ reducedMotion: false })} opacity={superFocus ? s.superBgOpacity : 1} />
 
       {/* main column */}
       <div className={cx('relative flex min-w-0 flex-1 flex-col items-center', paper && 'text-[#3b3226]')}>
@@ -246,17 +362,21 @@ export default function FocusView() {
           {superFocus ? <>
             <div className="mb-8 text-center"><div className="text-[11px] font-medium uppercase tracking-[.3em] text-white/45">{phaseText} {t.status === 'paused' ? '· paused' : ''}</div><div className="mt-2 max-w-2xl truncate px-6 text-[15px] text-white/70">{task?.title || t.intention || 'One thing at a time.'}</div></div>
             <div className="super-focus-clock-backdrop">
-              <FlipClock ms={ms} reducedMotion={s.reducedMotion} countingUp={t.mode === 'stopwatch'} />
+              <button {...timerButtonProps} onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); }} className="block rounded-2xl text-left outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                <FlipClock ms={ms} reducedMotion={s.reducedMotion} countingUp={t.mode === 'stopwatch'} />
+              </button>
+              {durationOpen && !isBreak && durationEditor}
             </div>
           </> : <div className="relative flex items-center justify-center" style={{ width: ringSize, height: ringSize }}>
             <TickRing progress={progress} size={ringSize} color={paper ? '#3b3226' : color} lit={stopwatchLit} />
             <div className="flex flex-col items-center">
               <div className="text-[13px] font-medium uppercase tracking-[0.18em] text-white/60" style={paper ? { color: '#7a6a52' } : {}}>{phaseText}</div>
-              <div className="my-1 text-[88px] font-extralight leading-none tabular-nums tracking-tight" style={paper ? { color: '#3b3226' } : { textShadow: '0 2px 24px rgba(0,0,0,.35)' }}>{fmtClock(ms)}</div>
+              <button {...timerButtonProps} onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); }} className="relative my-1 rounded-xl text-[88px] font-extralight leading-none tabular-nums tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-white/60" style={paper ? { color: '#3b3226' } : { textShadow: '0 2px 24px rgba(0,0,0,.35)' }}>{fmtClock(ms)}</button>
               <div className="h-5 text-[12.5px] text-white/55" style={paper ? { color: '#7a6a52' } : {}}>
                 {t.status === 'paused' ? 'Paused' : isBreak ? BREAK_TIPS[tipIdx] : t.status === 'running' && t.distractions.length ? `${t.distractions.length} distraction${t.distractions.length > 1 ? 's' : ''} logged` : ''}
               </div>
             </div>
+            {durationOpen && !isBreak && durationEditor}
           </div>}
 
           {/* controls */}
@@ -320,7 +440,7 @@ export default function FocusView() {
         <div className={cx('relative mb-5 flex items-center gap-8 transition-opacity', deep ? 'opacity-40 hover:opacity-100' : 'opacity-100')}>
           {[
             { icon: fs ? Minimize : Maximize, label: fs ? 'Exit Fullscreen' : 'Fullscreen', on: toggleFs },
-            { icon: Hourglass, label: 'Timer Mode', on: () => setModeOpen(!modeOpen) },
+            { icon: Hourglass, label: t.mode === 'pomodoro' ? 'Focus length' : 'Timer Mode', on: () => setModeOpen(!modeOpen) },
             { icon: Music, label: soundPlaying ? 'Sound On' : 'Music & Sound', on: () => setSoundOpen(!soundOpen), active: soundPlaying },
             { icon: ImageIcon, label: 'Background', on: () => setBgOpen(!bgOpen) },
           ].map((b) => (
@@ -330,17 +450,32 @@ export default function FocusView() {
             </button>
           ))}
           <Pop open={modeOpen} onClose={() => setModeOpen(false)} className="bottom-16 left-0 w-[290px]">
+            <div className="border-b border-white/10 px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[.16em] text-white/40">Timer mode</div>
+            {t.status !== 'idle' && (
+              <div className="mx-2 mt-2 rounded-lg bg-amber-300/10 px-2.5 py-2 text-[11px] leading-snug text-amber-100/85">
+                Current {t.mode === 'stopwatch' ? 'stopwatch' : `${Math.round(t.durationMs / 60000)}-minute ${isBreak ? 'break' : 'focus'}`} is preserved. Length and mode changes apply next session.
+              </div>
+            )}
             {([
               { id: 'pomodoro', icon: TimerIcon, name: 'Pomodoro', desc: `${s.focusMin} min focus · ${s.shortMin}/${s.longMin} min breaks` },
               { id: 'countdown', icon: AlarmClock, name: 'Countdown', desc: 'One custom-length session, no breaks' },
               { id: 'stopwatch', icon: Watch, name: 'Stopwatch', desc: 'Count up, stop whenever you are done' },
             ] as const).map((m) => (
-              <button key={m.id} onClick={() => { t.setMode(m.id); if (m.id !== 'countdown') setModeOpen(false); }} className={cx('flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-white/10', t.mode === m.id && 'bg-white/10')}>
+              <button key={m.id} disabled={t.status !== 'idle'} title={t.status !== 'idle' ? 'Stop the current timer before changing mode' : undefined} onClick={() => { t.setMode(m.id); if (m.id !== 'countdown') setModeOpen(false); }} className={cx('flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50', t.mode === m.id && 'bg-white/10')}>
                 <m.icon size={16} className="mt-0.5 text-white/70" />
                 <div className="flex-1"><div className="text-[13px] font-medium">{m.name}</div><div className="text-[11px] text-white/50">{m.desc}</div></div>
                 {t.mode === m.id && <Check size={14} className="mt-1" />}
               </button>
             ))}
+            {t.mode === 'pomodoro' && (
+              <div className="mt-1 border-t border-white/10 px-3 pb-2 pt-2">
+                <div className="mb-1 text-[11px] font-semibold text-white/80">Pomodoro lengths</div>
+                <div className="mb-1 text-[10px] leading-snug text-white/45">Choose a preset or enter any whole number from 1–180 minutes. Idle phases update now; active sessions stay unchanged.</div>
+                <MinuteControl label="Focus" value={s.focusMin} presets={POMODORO_PRESETS} onChange={(value) => updatePomodoroMinutes('focusMin', value)} />
+                <MinuteControl label="Short break" value={s.shortMin} presets={BREAK_PRESETS} onChange={(value) => updatePomodoroMinutes('shortMin', value)} />
+                <MinuteControl label="Long break" value={s.longMin} presets={BREAK_PRESETS} onChange={(value) => updatePomodoroMinutes('longMin', value)} />
+              </div>
+            )}
             {t.mode === 'countdown' && (
               <div className="flex items-center gap-2 px-3 pb-2 pt-1 text-[12px]">
                 <span className="text-white/60">Minutes</span>

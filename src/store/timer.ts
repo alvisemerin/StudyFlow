@@ -33,6 +33,7 @@ interface TimerState {
   resume: () => void;
   toggle: () => void;
   stop: () => void;
+  reset: () => void;
   skip: () => void;
   tick: () => void;
   logDistraction: (d: string) => void;
@@ -155,7 +156,9 @@ export const useTimer = create<TimerState>()(
         warned: false,
 
         setMode: (mode) => {
-          if (get().status !== 'idle') get().stop();
+          // Changing modes must never discard an active or paused session. The
+          // Focus view disables this control while active and explains why.
+          if (get().status !== 'idle') return;
           set({ ...idleFor(mode, 'focus'), round: 0 });
         },
         setTask: (taskId) => set({ taskId }),
@@ -198,6 +201,11 @@ export const useTimer = create<TimerState>()(
           }
           set({ ...idleFor(t.mode, 'focus'), intention: '' });
         },
+        reset: () => {
+          // Intentionally does not call stop()/record(): app reset owns this
+          // hook and a full reset must not create an abandoned session.
+          set({ ...idleFor('pomodoro', 'focus'), taskId: null, intention: '', round: 0, distractions: [] });
+        },
         skip: () => {
           const t = get();
           if (t.phase === 'focus') {
@@ -232,10 +240,40 @@ export const useTimer = create<TimerState>()(
         logDistraction: (d) => set({ distractions: [...get().distractions, d] }),
         syncIdle: () => {
           const t = get();
-          if (t.status === 'idle') set(idleFor(t.mode, t.phase));
+          if (t.status !== 'idle') return;
+          const next = idleFor(t.mode, t.phase);
+          // Avoid persistence churn and, more importantly, avoid making a
+          // settings subscription look like a timer reset when nothing changed.
+          if (
+            t.durationMs === next.durationMs && t.remainingMs === next.remainingMs &&
+            t.endAt === null && t.phaseStart === null && t.accumMs === 0 &&
+            t.resumeAt === null && t.warned === false
+          ) return;
+          set(next);
         },
       };
     },
     { name: 'studyflow-timer', version: 1 },
   ),
 );
+
+// Settings are persisted independently from the timer. A React effect can
+// miss the startup window between those two hydrations (and cloud/import code
+// can update settings without the Focus view being mounted), so keep this
+// invariant at the store boundary: only idle phases follow preferences.
+const syncIdleFromSettings = () => useTimer.getState().syncIdle();
+
+useApp.subscribe((state, previous) => {
+  const next = state.settings;
+  const before = previous.settings;
+  if (
+    next.focusMin !== before.focusMin || next.shortMin !== before.shortMin ||
+    next.longMin !== before.longMin || next.countdownMin !== before.countdownMin
+  ) syncIdleFromSettings();
+});
+
+const syncAfterHydration = () => syncIdleFromSettings();
+if (useApp.persist.hasHydrated()) syncAfterHydration();
+else useApp.persist.onFinishHydration(syncAfterHydration);
+if (useTimer.persist.hasHydrated()) syncAfterHydration();
+else useTimer.persist.onFinishHydration(syncAfterHydration);

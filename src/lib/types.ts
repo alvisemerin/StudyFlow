@@ -141,6 +141,7 @@ export interface Settings {
   dailyGoalMin: number;
   theme: 'light' | 'dark' | 'system';
   accent: 'tomato' | 'forest' | 'ocean' | 'violet';
+  tagColors?: Record<string, string>;
   focusBg: string;
   superBgOpacity: number;
   reducedMotion: boolean;

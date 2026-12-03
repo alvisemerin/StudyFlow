@@ -1,0 +1,205 @@
+{
+  "baseline": "StudyFlow-1.2.3-source.zip",
+  "result": "all existing public/assets files unchanged",
+  "appCodeChanges": [
+    "src/views/FocusView.tsx"
+  ],
+  "assets": [
+    {
+      "path": "assets/wallpaper-sources/alpine-stillness.mp4",
+      "sha256": "ac5057666609bfb32e8a1b433a772cf1fc35a441e9a7212b06b67691bade4ad6"
+    },
+    {
+      "path": "assets/wallpaper-sources/dewdrop-garden.mp4",
+      "sha256": "1f89012b22e143cea971c9440f5eeb6a01ea5122b1d4789ff360377a7049a3cd"
+    },
+    {
+      "path": "assets/wallpaper-sources/forest-fireflies.mp4",
+      "sha256": "87b66c94fa21221f718ee89cab579d3cf7e3ae388e6984fd5c5bf731d4e07054"
+    },
+    {
+      "path": "assets/wallpaper-sources/rain-kissed-leaves.mp4",
+      "sha256": "a9588c1239fc64b2c353b2e3dfcc3753ae495837a5f8b055682e2a9530e8b128"
+    },
+    {
+      "path": "assets/wallpaper-sources/rainy-study-cabin.mp4",
+      "sha256": "8c87fb6eddb1da03b791d1a9d15d74ebe9a5bdac1f93a4458040a770c48c0b29"
+    },
+    {
+      "path": "assets/wallpaper-sources/rainy-window-retreat.mp4",
+      "sha256": "a33c6c6a95be3e81d974130e6e0eb8c775bb05d55bbf766a45dc965c5d96ecac"
+    },
+    {
+      "path": "assets/wallpaper-sources/stargazing.mp4",
+      "sha256": "6940f55a89a2311e86000774a178a0c93a14afd84cf8f00825f82fb7307fb746"
+    },
+    {
+      "path": "public/bg/alpine-real.jpg",
+      "sha256": "22f0cce4d9c2a7df827502c9b6ca2aa9f25c21a5b1f2086aad41cacdaa94005d"
+    },
+    {
+      "path": "public/bg/alpine-stillness.jpg",
+      "sha256": "56ba94fbfd1676f7c64c7750b82439ffd0866ec9f6dc4ecf6d54d7dda696cdb2"
+    },
+    {
+      "path": "public/bg/alpine-stillness.mp4",
+      "sha256": "3ea04a0ebad20985ba635bd12652406f969b14819151f5f6deb5ce131f7cd97c"
+    },
+    {
+      "path": "public/bg/bamboo.jpg",
+      "sha256": "ce99c1bf203244948ba03cf8e1cf215175376c48b545d7edf6de6778eb24220b"
+    },
+    {
+      "path": "public/bg/cabin-real.jpg",
+      "sha256": "aefbed311c8a3f043671324aadb5913fb37f7f6b449a53c6f4312a560e665719"
+    },
+    {
+      "path": "public/bg/cabin.jpg",
+      "sha256": "71171bb2daba65e0cae0437c51e9b119566cd2f5dacd892ff95dc8fad6eb89ef"
+    },
+    {
+      "path": "public/bg/coast.jpg",
+      "sha256": "3d87ab3c0ad1abb68ba12e4fb6fc1090de13b7621cef8d1c907f23bc8f18e3b3"
+    },
+    {
+      "path": "public/bg/dew-live.mp4",
+      "sha256": "d02802ea87de66c9f6ff77e1833ba41fe006ad2fa4f4e8eeef77da98e88cd5e8"
+    },
+    {
+      "path": "public/bg/dew-real.jpg",
+      "sha256": "ce6c9955d674b3e4dd5691ce103c2af2de2ead0e8a85e1b29824dbd01317262b"
+    },
+    {
+      "path": "public/bg/dewdrop-garden.jpg",
+      "sha256": "a1450b5a6c832d0f32b4929180dd5f1a20f06d2b36d3d9006aa5aa43914e5f29"
+    },
+    {
+      "path": "public/bg/dewdrop-garden.mp4",
+      "sha256": "64da2aacbdb1382b42cc32261f8c225a527889b90bc2c65ee32808459da4258b"
+    },
+    {
+      "path": "public/bg/fern.jpg",
+      "sha256": "6de80bbf85ae3922e7a03909e86f5a6e896eba5347e16f5bfad846c5b7941c14"
+    },
+    {
+      "path": "public/bg/forest-fireflies.jpg",
+      "sha256": "500e86dbbb89f994cf8fea6e6f4f3bfdf57cf2bebd6782bfc2c5023c43c77383"
+    },
+    {
+      "path": "public/bg/forest-fireflies.mp4",
+      "sha256": "e788de9098d56ba37acc68cbfe67f2b45f60aad9ad0d3183816189e0f6a8e506"
+    },
+    {
+      "path": "public/bg/forest.jpg",
+      "sha256": "327533716caa43b17f7f8a0a58902515c68e1b6415a6f6ce4414244564b95350"
+    },
+    {
+      "path": "public/bg/lake.jpg",
+      "sha256": "28db8250b9f36cb9653b46856df5d7072d2b02d88bd9ccbc2ae166c1a89a81b3"
+    },
+    {
+      "path": "public/bg/leaf-branch.png",
+      "sha256": "d6f5ddef116c443b77c800c5e3d2e69a7610ed50abef9f3df95130abcac66d98"
+    },
+    {
+      "path": "public/bg/leaf-native.jpg",
+      "sha256": "cd8df7fe25a5855f59ce3a06365096f7d030bf8f39611e4b2f164104d482da02"
+    },
+    {
+      "path": "public/bg/moonlit-tides.jpg",
+      "sha256": "802778c1069e7f76e7ed06ae17d177ab990d7442ffe2f7616fbdd52e5a8f2ad5"
+    },
+    {
+      "path": "public/bg/moonlit-tides.mp4",
+      "sha256": "4ecd6a253394f934381445116d9c2779c85ff30f33cfd042a0365ddd4c573a53"
+    },
+    {
+      "path": "public/bg/night.jpg",
+      "sha256": "635b0a3978580505134cc7cda3bfbce080e67d2515cc826b1cad17ed29dcace7"
+    },
+    {
+      "path": "public/bg/northern-lights.jpg",
+      "sha256": "5f4264e4337c343980456fbccfb8624a01526c78f8be4765eeb7a2282e3f3aa2"
+    },
+    {
+      "path": "public/bg/northern-lights.mp4",
+      "sha256": "194ddfe4ccaefd2edc805274cbd3d76a4e88c84584e32f68b4e839dae0fe3da6"
+    },
+    {
+      "path": "public/bg/rain-kissed-leaves.jpg",
+      "sha256": "1465a9e68622244b5b1c17cb149162576f7539490c48d670bb62b73620c94cbb"
+    },
+    {
+      "path": "public/bg/rain-kissed-leaves.mp4",
+      "sha256": "06c2227fd57180022f91468b9eb48dfa4553f1c4c231e93b738eb52506e88598"
+    },
+    {
+      "path": "public/bg/rain.jpg",
+      "sha256": "d26761980cb909e93c75c3140c46b5a3756cdab8883b70f50887758aedc7dd0e"
+    },
+    {
+      "path": "public/bg/rainy-study-cabin.jpg",
+      "sha256": "d4781568fedc70984ebb063d254c1f4dfd4aa5793d8f503657e2c8f91bcf7524"
+    },
+    {
+      "path": "public/bg/rainy-study-cabin.mp4",
+      "sha256": "7e9fc3d2727b963589cfc2d2e5a36a80d5b7281ff64eb938962e73adfdf067c9"
+    },
+    {
+      "path": "public/bg/rainy-window-retreat.jpg",
+      "sha256": "d339a2646f25c98da88b549fa38b8c9e094518eb67556a520261201b254a6e86"
+    },
+    {
+      "path": "public/bg/rainy-window-retreat.mp4",
+      "sha256": "ddcf699c0e10a603895d5c32aecb13bccd0c9ce50c90b3225412ad514bf639ff"
+    },
+    {
+      "path": "public/bg/stargazing.jpg",
+      "sha256": "d0da0a6af8753ef1c2c449d233cd7629f8757c761e7e7e094353e222f16fe8e7"
+    },
+    {
+      "path": "public/bg/stargazing.mp4",
+      "sha256": "3816314014068ae8e585096b546be8fe2c86f00201394107df7b116f486e7b4e"
+    },
+    {
+      "path": "public/garden/atlas.png",
+      "sha256": "cd86851d05be210cec1c40f67bdad54840d82a0ec70087add1798e295149c9c6"
+    },
+    {
+      "path": "public/garden/world.jpg",
+      "sha256": "9ae9e55fa67eece1ec8cf77e76a73b64ddee05f45bd12cf0b7367b4ae5530fa4"
+    },
+    {
+      "path": "public/icon.png",
+      "sha256": "e0415b35ac3ae634e8f681e7ffc7bf0b993ffbce56b78cce0b92241c8e0c6699"
+    },
+    {
+      "path": "public/music/ATTRIBUTION.md",
+      "sha256": "808b7707d52bb87cfdefad3fdcd1f8bdf8713bcefd504788c49d64d23080f1db"
+    },
+    {
+      "path": "public/music/chill-lofi.mp3",
+      "sha256": "1796a480e3db0c02d5e58059b2ae7cfbeab344f95e0443496790da022cbe91b5"
+    },
+    {
+      "path": "public/music/countryside.mp3",
+      "sha256": "db4ecc6a540b08cfb8cc95c0703ee8616801db9d588f33686f9743f50955e442"
+    },
+    {
+      "path": "public/music/midnight-library.mp3",
+      "sha256": "bff66b8de1cb7446b10b2259601151062532c2b1fdac055fea67e36937dfb87a"
+    },
+    {
+      "path": "public/music/orbital-drift.mp3",
+      "sha256": "15ded6f00fad5841fc483d609ec9d04694719c0348cdc44756726e7b7190e949"
+    },
+    {
+      "path": "public/music/rainy-forest.mp3",
+      "sha256": "36dcdeb142c22b691eb8a487520da2d49149e2df4430f65c2f8a44df6d7d2e1a"
+    },
+    {
+      "path": "public/music/rainy-notes.mp3",
+      "sha256": "8ab12afa16009dd28d3735ecf718f1ebdf794bd82563e0ba3844f2f78dceefd8"
+    }
+  ]
+}

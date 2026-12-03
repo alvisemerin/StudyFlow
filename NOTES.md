@@ -1,10 +1,11 @@
-# StudyFlow build notes (internal progress)
-Project: /home/ubuntu/studyflow (Electron + Vite + React + TS + Tailwind3 + zustand + recharts + lucide + date-fns)
-User: student, wants cross-platform (Linux/macOS/Windows) desktop app, Focus To-Do style UI (screenshots: light task list w/ 3 columns, dark fern focus screen w/ tick ring "25:00", "Start to Focus", bottom toolbar Fullscreen/Timer Mode/White Noise, right panel Focus time today/Today tasks/Today's focus records; report page w/ stat cards, pomodoro records grid, donut, goal calendar). PRD at /home/ubuntu/upload/StudyFlow_PRD.md (MVP list sec 15).
-Assets: public/bg/{fern,forest,lake,rain,night}.jpg, public/icon.png, build/icon.png (1024), build/tray.png(32), build/tray@2x.png
-DONE files: src/lib/{types,utils,gamification,audio,desktop,actions,filters}.ts, src/store/{ui,app,timer}.ts, src/index.css, src/main.tsx (hash #mini -> MiniTimer), src/App.tsx,
- src/components/{Sidebar,TaskList,TaskDetail,BottomTimerBar,Toasts,Modals,SoundMixer,DayTimeline,Sprite,ui,useNow}.tsx, src/views/{FocusView,GardenView,ReportView}.tsx
-TODO: src/views/{HomeView,RevisionView,ExamsView,HabitsView,SettingsView}.tsx, src/MiniTimer.tsx, electron/main.cjs + preload.cjs (window.studyflow API: sendTimerState,setMiniVisible,onCommand,onMiniState,miniCommand,showMain,flash,notify; isDesktop, platform),
- package.json "build" config electron-builder (AppImage/deb, win nsis/portable/zip, mac dmg/zip), GH Actions workflow, README/LICENSE, tsc check, screenshots via playwright (vite preview), package builds.
-Fix pending: GardenScene add top margin for tall sprites.
-UPDATE 21:30: All views + MiniTimer + electron/main.cjs+preload.cjs + package.json build config DONE. tsc/vite OK. Playwright shots in /home/ubuntu/shots (scripts/shots.py, shots2.py; preview on :4173). Electron smoke OK (STUDYFLOW_SMOKE env). NEXT: package linux/win/mac -> release/, README, LICENSE, .github/workflows/build.yml, source zip, deliver.
+# StudyFlow development notes
+
+Current desktop version: **1.2.4**. The duration editor is hidden until the displayed time is clicked in Focus or Super Focus. It is a transient popover: second clock click, outside click, Close or Escape dismisses it. Valid custom input still commits on blur. Only `src/views/FocusView.tsx` changes among application files under `src/` and `electron/` compared with the delivered 1.2.3 source; timer/store/data/reset/player logic is unchanged.
+
+Every existing file in `public/` and `assets/` matches the 1.2.3 ZIP byte-for-byte. The 21-choice wallpaper catalog still contains ten distinct videos, one procedural Bamboo scene and ten stills. Six 720p clips remain AI-source/controlled-motion hybrids, not captured nature footage or certified photographic realism. Forest Fireflies remains an independent AI video; dew/tides/aurora remain 1080p. No extra media generation was called. See `docs/v1.2.3/MEDIA-NOTES.md` and `MOTION-RENDERING.md` for their unchanged provenance and optional maintenance steps.
+
+All 31 Node regressions, typecheck/build and real Electron timer-click/keyboard/outside-click/Super Focus/Settings/tags/reset/video checks passed without renderer errors. All five desktop packages built and passed static checks. Their embedded renderer and media bytes match the tested source, and the AppImage opened in a disposable-profile smoke test. Full evidence is in `docs/v1.2.4/VALIDATION.md`; native Windows/macOS runtime testing, signing and notarization remain outstanding.
+
+`src/` contains React/TypeScript UI and Zustand state; `electron/` contains desktop window/tray/preload/backup integration. `public/` holds offline media, `assets/wallpaper-sources/` holds optional maintenance inputs, `scripts/` contains launch/package/render/test helpers, and `tests/` contains Node regressions. Use README and START-HERE for one-command launch, upgrade, backup/reset and troubleshooting guidance. Optional motion-maintenance tools are not app runtime requirements.
+
+App identity and saved data keys remain unchanged. Upgrading does not reset study data. Export a backup and quit the older tray process before installing. No website publication, cloud-service activation or Git push is part of this patch.

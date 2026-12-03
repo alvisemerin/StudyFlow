@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Download, Upload, Database, RotateCcw, Shield, Timer, Bell, Palette, Sparkles, Info } from 'lucide-react';
 import { useApp, exportJSON, exportSessionsCSV, exportTasksCSV } from '../store/app';
 import { useUI } from '../store/ui';
@@ -8,7 +8,12 @@ import { cx, download, todayKey } from '../lib/utils';
 import { ACCENT_HEX } from '../lib/actions';
 import { desktop } from '../lib/desktop';
 import type { Settings } from '../lib/types';
+import { APP_VERSION } from '../lib/version';
 import CloudAccount from '../components/CloudAccount';
+import ResetDialog from '../components/ResetDialog';
+import type { ResetScope } from '../lib/reset';
+import { useTimer } from '../store/timer';
+import TagColors from '../components/TagColors';
 
 function Section({ icon: Icon, title, children }: { icon: any; title: string; children: ReactNode }) {
   return (
@@ -26,10 +31,10 @@ function Row({ label, sub, children }: { label: string; sub?: string; children: 
     </div>
   );
 }
-function Num({ value, onChange, min = 1, max = 180, suffix = 'min' }: { value: number; onChange: (n: number) => void; min?: number; max?: number; suffix?: string }) {
+function Num({ value, onChange, min = 1, max = 180, suffix = 'min', label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; suffix?: string; label?: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      <input type="number" min={min} max={max} value={value} onChange={(e) => { const n = Math.round(Number(e.target.value)); if (n >= min && n <= max) onChange(n); }} className="input h-8 w-20 text-center tabular-nums" />
+      <input aria-label={label} type="number" min={min} max={max} value={value} onChange={(e) => { const n = Math.round(Number(e.target.value)); if (n >= min && n <= max) onChange(n); }} className="input h-8 w-20 text-center tabular-nums" />
       <span className="w-8 text-[12px] muted">{suffix}</span>
     </div>
   );
@@ -42,6 +47,8 @@ export default function SettingsView() {
   const fileRef = useRef<HTMLInputElement>(null);
   const toast = useUI((x) => x.toast);
   const d = desktop();
+  const [resetScope, setResetScope] = useState<ResetScope | null>(null);
+  const timerActive = useTimer(t => t.status !== 'idle');
 
   const onImport = async (f: File) => {
     try {
@@ -63,11 +70,12 @@ export default function SettingsView() {
           <div className="space-y-4">
             <Section icon={Timer} title="Timer">
               <Row label="Your name" sub="Used in greetings"><input value={s.name} onChange={(e) => set({ name: e.target.value.slice(0, 30) })} className="input h-8 w-40" /></Row>
-              <Row label="Focus length" sub="Pomodoro duration"><Num value={s.focusMin} onChange={(n) => set({ focusMin: n })} /></Row>
-              <Row label="Short break"><Num value={s.shortMin} max={60} onChange={(n) => set({ shortMin: n })} /></Row>
-              <Row label="Long break"><Num value={s.longMin} max={90} onChange={(n) => set({ longMin: n })} /></Row>
+              <Row label="Pomodoro focus length" sub="Updates an idle Pomodoro immediately"><Num label="Pomodoro focus length" value={s.focusMin} onChange={(n) => set({ focusMin: n })} /></Row>
+              <Row label="Short break"><Num label="Short break length" value={s.shortMin} max={180} onChange={(n) => set({ shortMin: n })} /></Row>
+              <Row label="Long break"><Num label="Long break length" value={s.longMin} max={180} onChange={(n) => set({ longMin: n })} /></Row>
               <Row label="Long break after" sub="Number of Pomodoros"><Num value={s.longEvery} max={12} suffix="" onChange={(n) => set({ longEvery: n })} /></Row>
-              <Row label="Countdown timer default"><Num value={s.countdownMin} max={600} onChange={(n) => set({ countdownMin: n })} /></Row>
+              <Row label="Countdown timer default" sub="Separate from Pomodoro focus length"><Num label="Countdown timer default" value={s.countdownMin} max={600} onChange={(n) => set({ countdownMin: n })} /></Row>
+              <p className="py-3 text-[11.5px] leading-relaxed muted">{timerActive ? 'A session is active or paused. New lengths apply to the next session; your current timer is not restarted.' : 'Pomodoro and Countdown have independent lengths. Choose Timer Mode in Focus to switch; idle timers reflect saved lengths immediately.'}</p>
               <Row label="Auto-start breaks" sub="Continuous mode: break starts after focus"><Toggle on={s.autoStartBreaks} onChange={(v) => set({ autoStartBreaks: v })} /></Row>
               <Row label="Auto-start next focus" sub="Begin the next Pomodoro after a break"><Toggle on={s.autoStartFocus} onChange={(v) => set({ autoStartFocus: v })} /></Row>
               <Row label="Daily focus goal"><Num value={s.dailyGoalMin} min={15} max={960} onChange={(n) => set({ dailyGoalMin: n })} /></Row>
@@ -121,6 +129,7 @@ export default function SettingsView() {
                 <select value={s.season} onChange={(e) => set({ season: e.target.value as Settings['season'] })} className="input h-8 w-32 capitalize">{['auto', 'spring', 'summer', 'monsoon', 'autumn', 'winter'].map((x) => <option key={x} value={x}>{x}</option>)}</select>
               </Row>
             </Section>
+            <TagColors />
             <Section icon={Database} title="Your data">
               <Row label="Export full backup" sub="All tasks, sessions, cards and garden (JSON)"><button className="btn-soft h-8" onClick={() => download(`studyflow-backup-${todayKey()}.json`, exportJSON())}><Download size={13} /> JSON</button></Row>
               <Row label="Export spreadsheets" sub="Open in Excel / Google Sheets">
@@ -128,22 +137,28 @@ export default function SettingsView() {
               </Row>
               <Row label="Import backup"><button className="btn-soft h-8" onClick={() => fileRef.current?.click()}><Upload size={13} /> Import JSON</button><input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ''; }} /></Row>
               <Row label="Load demo history" sub="Adds 6 weeks of sample sessions to explore reports"><button className="btn-soft h-8" onClick={() => { app.loadDemo(); toast({ text: 'Demo data loaded', sub: 'Open Reports to explore', tone: 'info' }); }}>Load demo</button></Row>
-              <Row label="Reset everything" sub="Deletes all data on this device"><button className="btn-soft h-8 text-red-500" onClick={() => { if (confirm('Delete ALL StudyFlow data on this device? Export a backup first if you want to keep it.')) app.resetAll(); }}><RotateCcw size={13} /> Reset</button></Row>
+              <Row label="Reset experience (XP)" sub="Return to Level 1; keep tasks, history, garden and credits"><button className="btn-soft h-8 text-amber-600" onClick={() => setResetScope('experience')}><RotateCcw size={13} /> Reset XP</button></Row>
+              <Row label="Reset app" sub="Start fresh on this device, including settings and imported audio"><button className="btn-soft h-8 text-red-500" onClick={() => setResetScope('app')}><RotateCcw size={13} /> Reset app</button></Row>
+              <p className="py-3 text-[11.5px] leading-relaxed muted">Both resets ask for confirmation and save a JSON backup first. Cloud sync is disconnected; your cloud account and its progress are not deleted.</p>
             </Section>
             <CloudAccount />
             <Section icon={Shield} title="Privacy">
-              <div className="py-2.5 text-[12.5px] leading-relaxed muted">StudyFlow works fully offline. Your tasks, sessions, notes and reflections are stored only on this computer, with no account, tracking or ads. Export a backup to move your data to another device.</div>
+              <div className="py-2.5 text-[12.5px] leading-relaxed muted">StudyFlow works fully offline without an account. Study data stays on this device unless you explicitly enable optional cloud sync. Export JSON backups to keep your own copies; imported audio stays local.</div>
             </Section>
             <Section icon={Info} title="About">
               <div className="flex items-center gap-3 py-2.5">
                 <img src="./icon.png" className="h-12 w-12 rounded-xl" alt="" />
-                <div><div className="text-[14px] font-semibold">StudyFlow 1.2.0</div><div className="text-[12px] muted">Focus, plan and grow. {d ? `Desktop app · ${d.platform}` : 'Web preview'}</div></div>
+                <div><div className="text-[14px] font-semibold">StudyFlow {APP_VERSION}</div><div className="text-[12px] muted">Focus, plan and grow. {d ? `Desktop app · ${d.platform}` : 'Web preview'}</div></div>
                 <button className="btn-soft ml-auto h-8" onClick={() => useUI.getState().setShortcutsOpen(true)}>Keyboard shortcuts</button>
               </div>
             </Section>
           </div>
         </div>
       </div>
+      <ResetDialog scope={resetScope} onClose={() => setResetScope(null)} onDone={(path, scope) => {
+        setResetScope(null);
+        toast({ text: scope === 'experience' ? 'Experience reset · Level 1' : 'App reset · a fresh start', sub: `Backup saved: ${path}`, tone: 'info' });
+      }} />
     </div>
   );
 }

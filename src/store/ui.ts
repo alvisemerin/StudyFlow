@@ -27,6 +27,7 @@ interface UIState {
   soundPlaying: boolean;
   shortcutsOpen: boolean;
   manualEntryOpen: boolean;
+  resetDialogOpen: boolean;
   search: string;
   toasts: Toast[];
   setView: (v: View) => void;
@@ -56,6 +57,7 @@ export const useUI = create<UIState>((set, get) => ({
   soundPlaying: false,
   shortcutsOpen: false,
   manualEntryOpen: false,
+  resetDialogOpen: false,
   search: '',
   toasts: [],
   setView: (view) => set({ view }),

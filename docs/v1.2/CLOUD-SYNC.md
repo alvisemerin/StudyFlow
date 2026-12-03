@@ -4,7 +4,7 @@ StudyFlow cloud sync is optional. The desktop app continues to work offline and 
 
 ## Setup
 
-1. Use a stable published portal URL. In **Settings → Account & sync**, enter the portal **origin only**, such as `https://study.example.com`, and save it. Do not paste `/api/cloud`, a path, credentials, a query string, or a fragment. The app starts with a blank origin and does not hardcode an ephemeral development URL.
+1. Use a stable published portal URL. In **Settings → Account & sync**, enter the portal **origin only**, `https://studyhub-trvshjoa.manus.space`, and save it. Do not paste `/api/cloud`, a path, credentials, a query string, or a fragment. The app starts with a blank origin and does not hardcode an ephemeral development URL.
 2. Select **Connect**. StudyFlow starts the desktop authorization flow and shows a one-time user code. Open the approval page in the system browser, sign in with the portal's password or passkey flow, and enter the code. Passwords and passkeys are never handled by the Electron renderer.
 3. After approval, make an explicit first-link choice:
    - **Upload this laptop** sends the local snapshot. If the cloud account is empty, this is the normal starting choice. If the cloud account already has progress, the choice remains explicit and uses revision compare-and-swap.
@@ -51,3 +51,7 @@ The desktop sends `Authorization: Bearer ...` to `GET /progress` and `PUT /progr
 ## Reconnect and snapshot safety
 
 After you have enabled sync, an ordinary application restart or network reconnection reuses the saved account-specific revision baseline and checks both copies before transferring changes. A new device authorization or account switch clears that consent and requires the upload/download choice again. Incomplete cloud snapshots are rejected before import rather than filling missing collections with empty arrays. Local progress is not cleared on sign-out or failed sync.
+
+The portal's initial publication is Private. Use **Change visibility → Public** on the publish result card for other students to register. The backend still requires application authentication for private account data.
+
+**Access requirement:** Private publication currently blocks standalone desktop API requests at the Manus gateway. Select **Change visibility → Public** on the publish card before normal desktop sync or student registration. Live published account/passkey checks remain pending that user-controlled change; local protocol tests passed.

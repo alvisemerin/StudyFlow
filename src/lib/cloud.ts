@@ -49,6 +49,7 @@ let syncFlight: Promise<void> | null = null;
 let syncQueued = false;
 let pollFlight: Promise<CloudDevicePoll> | null = null;
 let cloudGeneration = 0;
+let cloudResetInProgress = false;
 
 function emit() { listeners.forEach((listener) => listener()); }
 function setCloudState(patch: Partial<CloudState>) { cloudState = { ...cloudState, ...patch }; emit(); }
@@ -302,6 +303,7 @@ async function loadRemoteForChoice(d: ReturnType<typeof requireDesktop>, context
 }
 
 export async function refreshCloudStatus() {
+  if (cloudResetInProgress) return null;
   const d = desktop();
   if (!d) {
     setCloudState({ available: false, status: 'offline', error: 'Use the StudyFlow desktop app for optional account sync. This browser preview remains local-only.' });
@@ -494,6 +496,7 @@ function handleAuthFailure(error: unknown) {
 }
 
 async function syncInternal() {
+  if (cloudResetInProgress) return;
   if (cloudState.status === 'conflict' || cloudState.status === 'needs-choice' || !cloudState.user) return;
   const meta = activeMetadata();
   if (!meta?.enabled) return;
@@ -611,6 +614,30 @@ export async function disconnectCloud() {
   if (operationGeneration !== cloudGeneration) return;
   Object.keys(metadataCache).forEach((key) => delete metadataCache[key]);
   setCloudState({ user: null, deviceId: null, status: cloudState.configured ? 'notconfigured' : 'notconfigured', error: null, remoteChoice: null, conflictRemote: null, lastSync: null, credentialWarning: null });
+}
+
+/** Detach before a destructive local reset; never upload the freshly empty snapshot. */
+export async function detachCloudForReset(clearOrigin: boolean) {
+  cloudResetInProgress = true;
+  cloudGeneration += 1;
+  if (syncTimer !== null) window.clearTimeout(syncTimer);
+  syncTimer = null;
+  syncQueued = false;
+  Object.keys(metadataCache).forEach((key) => delete metadataCache[key]);
+  setCloudState({ user: null, deviceId: null, status: 'notconfigured', error: null,
+    deviceStart: null, devicePolling: false, remoteChoice: null, conflictRemote: null,
+    lastSync: null, credentialWarning: null, backupPath: null });
+  const d = desktop();
+  if (!d) { cloudResetInProgress = false; return; }
+  try {
+    await d.cloudDisconnect(); // Clears local credentials even when remote revocation is offline.
+    if (clearOrigin) {
+      await d.cloudSetServiceOrigin('');
+      setCloudState({ configured: false, serviceOrigin: '' });
+    }
+  } finally {
+    cloudResetInProgress = false;
+  }
 }
 
 function scheduleSync() {

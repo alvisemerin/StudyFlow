@@ -1,5 +1,5 @@
 // StudyFlow — Electron main process (CommonJS so it works regardless of package "type")
-const { app, BrowserWindow, Tray, Menu, ipcMain, Notification, nativeImage, shell, screen } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, Notification, nativeImage, shell, screen, dialog } = require('electron');
 const path = require('path');
 const { registerCloudIPC } = require('./cloud.cjs');
 
@@ -21,8 +21,13 @@ registerCloudIPC();
 
 if (process.platform === 'win32') app.setAppUserModelId('com.studyflow.app');
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
+const hasInstanceLock = app.requestSingleInstanceLock({ version: app.getVersion() });
+if (!hasInstanceLock) {
+  console.error(`StudyFlow ${app.getVersion()} was not opened: another StudyFlow process is already running. Quit the existing app completely from its tray menu, then launch this version again. Your data has not been reset.`);
+  app.whenReady().then(async () => {
+    await dialog.showMessageBox({ type: 'warning', title: `StudyFlow ${app.getVersion()} did not open`, message: 'Another StudyFlow process is already running.', detail: `The existing app was brought forward instead of this ${app.getVersion()} copy. Check its visible version. Stop any active timer, choose Quit StudyFlow from its tray menu, then open this copy again. No progress has been reset.`, buttons: ['OK'] });
+    app.exit(1);
+  });
 } else {
   app.on('second-instance', () => showMain());
 }
@@ -38,7 +43,7 @@ function createMain() {
     height: 840,
     minWidth: 980,
     minHeight: 640,
-    title: 'StudyFlow',
+    title: `StudyFlow ${app.getVersion()}`,
     icon: ICON,
     show: false,
     backgroundColor: '#F4F5F7',
@@ -212,6 +217,7 @@ ipcMain.on('notify', (_e, { title, body }) => {
 
 // ---------------- lifecycle ----------------
 app.whenReady().then(() => {
+  if (!hasInstanceLock) return;
   if (isMac && app.dock) app.dock.setIcon(ICON);
   buildAppMenu();
   createMain();

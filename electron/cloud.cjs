@@ -20,6 +20,7 @@ let state = null;
 let stateLoaded = false;
 let sessionToken = null;
 let pendingAuthorization = null;
+let authorizationGeneration = 0;
 
 function emptyState() {
   return {
@@ -248,10 +249,12 @@ function assertStartResponse(body) {
 }
 
 async function startDevice() {
+  const generation = authorizationGeneration;
   const body = await request('/devices/start', {
     method: 'POST',
     body: JSON.stringify({ name: 'StudyFlow desktop', platform: process.platform }),
   }, { auth: false });
+  if (generation !== authorizationGeneration) throw new Error('Device authorization was cancelled.');
   const result = assertStartResponse(body);
   pendingAuthorization = {
     deviceCode: body.deviceCode,
@@ -268,10 +271,12 @@ async function pollDevice() {
     throw new Error('Device authorization expired. Start again.');
   }
   const pending = pendingAuthorization;
+  const generation = authorizationGeneration;
   const body = await request('/devices/poll', {
     method: 'POST',
     body: JSON.stringify({ deviceCode: pending.deviceCode, pollSecret: pending.pollSecret }),
   }, { auth: false });
+  if (generation !== authorizationGeneration) throw new Error('Device authorization was cancelled.');
   if (!body || (body.status !== 'pending' && body.status !== 'approved')) throw new Error('Cloud service returned an invalid authorization status.');
   if (body.status === 'pending') return { status: 'pending' };
   if (typeof body.token !== 'string' || !body.user || (typeof body.user.id !== 'string' && typeof body.user.id !== 'number')) throw new Error('Cloud service returned an incomplete approved account.');
@@ -310,6 +315,7 @@ async function openPortal(kind, verificationUri) {
 
 function clearCredential(clearMetadata = false) {
   const accountId = state?.user?.id;
+  authorizationGeneration += 1;
   pendingAuthorization = null;
   sessionToken = null;
   state.user = null;

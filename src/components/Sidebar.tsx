@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
   Sun, Sunrise, CalendarDays, Flag, CalendarClock, LayoutGrid, CheckCircle2, Plus, Home, BarChart3, Sprout,
-  Layers, GraduationCap, Repeat2, Settings, Timer, Hash, Search, MoreHorizontal, Trash2, Pencil, Keyboard, Droplets,
+  Layers, GraduationCap, Repeat2, Settings, Timer, Search, MoreHorizontal, Trash2, Pencil, Keyboard, Droplets,
 } from 'lucide-react';
 import { useApp } from '../store/app';
 import { useUI, type View } from '../store/ui';
 import { FILTERS, matchFilter, remainingEstimate } from '../lib/filters';
 import { cx, fmtDuration, PROJECT_COLORS } from '../lib/utils';
 import { levelInfo } from '../lib/gamification';
+import { DEFAULT_TAG_COLOR, canonicalTagName, getTagColor } from '../lib/tags';
+import { APP_VERSION } from '../lib/version';
 
 const FILTER_ICONS: Record<string, any> = {
   today: Sun, tomorrow: Sunrise, week: CalendarDays, high: Flag, planned: CalendarClock, all: LayoutGrid, completed: CheckCircle2,
@@ -49,7 +51,10 @@ export default function Sidebar() {
 
   const allTags = useMemo(() => {
     const m: Record<string, number> = {};
-    tasks.forEach((t) => t.status !== 'done' && t.tags.forEach((g) => (m[g] = (m[g] || 0) + 1)));
+    tasks.forEach((t) => t.status !== 'done' && t.tags.forEach((g) => {
+      const tag = canonicalTagName(g);
+      if (tag) m[tag] = (m[tag] || 0) + 1;
+    }));
     return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [tasks]);
 
@@ -134,7 +139,7 @@ export default function Sidebar() {
 
         {allTags.length > 0 && <div className="label px-2.5 pb-1 pt-4">Tags</div>}
         {allTags.map(([tag, n]) => (
-          <NavItem key={tag} icon={Hash} color="#8E5BE8" label={tag} right={n} active={is({ kind: 'list', filter: 'tag:' + tag })} onClick={() => go({ kind: 'list', filter: 'tag:' + tag })} />
+          <NavItem key={tag} color={getTagColor(tag, settings.tagColors) || DEFAULT_TAG_COLOR} label={tag} right={n} active={is({ kind: 'list', filter: 'tag:' + tag })} onClick={() => go({ kind: 'list', filter: 'tag:' + tag })} />
         ))}
 
         {adding ? (
@@ -167,9 +172,9 @@ export default function Sidebar() {
         <div className="flex-1"><div className="text-[10px] font-medium uppercase tracking-wider text-emerald-700/70 dark:text-emerald-200/60">Focus credits left</div><div className="text-[16px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-200">{garden.drops}<span className="ml-1 text-[10px] font-normal">drops</span></div></div>
         <span className="text-[10px] text-emerald-700/60 dark:text-emerald-200/50">Earn & spend →</span>
       </button>
-      <div className="flex items-center gap-1 border-t border-black/[0.06] px-2 py-2 dark:border-white/[0.06]">
-        <button className="btn-ghost flex-1 justify-start text-accent" onClick={() => setAdding(true)}><Plus size={15} /> Add Subject / Project</button>
-        <button className={cx('icon-btn', is({ kind: 'settings' }) && 'bg-black/5 dark:bg-white/10')} title="Settings" onClick={() => go({ kind: 'settings' })}><Settings size={16} /></button>
+      <div className="shrink-0 border-t border-black/[0.06] px-2 py-2 dark:border-white/[0.06]">
+        <button className="btn-ghost w-full justify-start text-accent" onClick={() => setAdding(true)}><Plus size={15} /> Add Subject / Project</button>
+        <button className={cx('btn-ghost mt-1 w-full justify-start', is({ kind: 'settings' }) && 'bg-black/5 dark:bg-white/10')} onClick={() => go({ kind: 'settings' })}><Settings size={16} /> Settings<span className="ml-auto text-[10px] text-black/40 dark:text-white/40">v{APP_VERSION}</span></button>
       </div>
     </aside>
   );

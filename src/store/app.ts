@@ -47,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   season: 'auto',
   countdownMin: 45,
+  tagColors: {},
 };
 
 function seed() {
@@ -144,6 +145,7 @@ interface AppState {
   toggleRestDay: (day: string) => void;
   markBadgesSeen: (ids: string[]) => void;
   importData: (data: any) => void;
+  resetExperience: () => void;
   resetAll: () => void;
   loadDemo: () => void;
 }
@@ -434,17 +436,20 @@ export const useApp = create<AppState>()(
         if (patch.settings) patch.settings = { ...DEFAULT_SETTINGS, ...patch.settings };
         set(patch);
       },
+      resetExperience: () => set({ xp: 0 }),
       resetAll: () => {
-        const s = seed();
         set({
-          settings: { ...DEFAULT_SETTINGS, name: get().settings.name },
-          projects: s.projects, tasks: [], sessions: [], cards: [], mistakes: [], exams: [], habits: [],
-          garden: { drops: 10, totalDrops: 10, land: 0, inventory: {}, items: [] }, xp: 0, reviews: 0, restDays: {}, seenBadges: [],
+          settings: structuredClone(DEFAULT_SETTINGS),
+          projects: [{ id: 'inbox', name: 'Inbox', color: '#8D8F94', kind: 'project' }],
+          tasks: [], sessions: [], cards: [], mistakes: [], exams: [], habits: [],
+          garden: { drops: 10, totalDrops: 10, land: 0, inventory: { flower: 2, tree: 1 }, items: [] },
+          xp: 0, reviews: 0, restDays: {}, seenBadges: [], onboarded: false,
         });
       },
       loadDemo: () => {
         const st = get();
         const projs = st.projects.filter((p) => p.id !== 'inbox');
+        if (!projs.length) projs.push(st.projects.find(p => p.id === 'inbox') || { id: 'inbox', name: 'Inbox', color: '#8D8F94', kind: 'project' });
         const sessions: Session[] = [];
         const now = new Date();
         for (let d = 45; d >= 0; d--) {

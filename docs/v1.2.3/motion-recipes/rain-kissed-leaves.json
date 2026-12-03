@@ -1,0 +1,11 @@
+{
+  "scene": "rain-kissed-leaves",
+  "hybrid": true,
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "durationSeconds": 8,
+  "effects": "Scene-masked reproducible motion composited over AI source",
+  "input": "/home/ubuntu/studyflow-media-v123/selected/rain-kissed-leaves.mp4",
+  "output": "/home/ubuntu/studyflow-media-v123/hybrid/rain-kissed-leaves.mp4"
+}

@@ -1,0 +1,103 @@
+{
+  "clips": [
+    {
+      "file": "public/bg/alpine-stillness.mp4",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pixelFormat": "yuv420p",
+      "fps": "24/1",
+      "durationSeconds": 8.041667,
+      "bytes": 7060218,
+      "sha256": "6e72aa43b9d2b84be88f238b25b7311573ee50050b7c3743e3e08cb07c31445d",
+      "decodedFrameHash": "SHA256=e54b2e49c1783cd784f6d3fc7107b37f14d66de7c7374ef2580a7670cbf62043",
+      "matchesUploadedPictureFrames": true,
+      "audioStreams": 0
+    },
+    {
+      "file": "public/bg/dew-live.mp4",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pixelFormat": "yuv420p",
+      "fps": "24/1",
+      "durationSeconds": 8.041667,
+      "bytes": 2337374,
+      "sha256": "d02802ea87de66c9f6ff77e1833ba41fe006ad2fa4f4e8eeef77da98e88cd5e8",
+      "decodedFrameHash": "SHA256=49b8f3275477978672bd7aad699d83255b43fb9ea963f3323891c09811674371",
+      "matchesUploadedPictureFrames": null,
+      "audioStreams": 0
+    },
+    {
+      "file": "public/bg/moonlit-tides.mp4",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pixelFormat": "yuv420p",
+      "fps": "24/1",
+      "durationSeconds": 8.041667,
+      "bytes": 9975867,
+      "sha256": "4ecd6a253394f934381445116d9c2779c85ff30f33cfd042a0365ddd4c573a53",
+      "decodedFrameHash": "SHA256=d70962e6c74069fb94f12cab79e5e7f01e6ca0eecd98348ec38196fe37e0ead8",
+      "matchesUploadedPictureFrames": true,
+      "audioStreams": 0
+    },
+    {
+      "file": "public/bg/northern-lights.mp4",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pixelFormat": "yuv420p",
+      "fps": "24/1",
+      "durationSeconds": 8.041667,
+      "bytes": 3857454,
+      "sha256": "194ddfe4ccaefd2edc805274cbd3d76a4e88c84584e32f68b4e839dae0fe3da6",
+      "decodedFrameHash": "SHA256=5b539fde2138ed3a63829fde5cb55f79f5e1029a7093d0bb49761966c625a91c",
+      "matchesUploadedPictureFrames": true,
+      "audioStreams": 0
+    },
+    {
+      "file": "public/bg/rain-kissed-leaves.mp4",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pixelFormat": "yuv420p",
+      "fps": "24/1",
+      "durationSeconds": 8.041667,
+      "bytes": 7572905,
+      "sha256": "e33b6ba1c57bc5fb83c7cd9a62bdd1b949e62f331b91bc42b567f8ad21f82861",
+      "decodedFrameHash": "SHA256=290234bd3144fd59c7bdf3f4d6c85e738e47b908502a5e94709e97d8826d2801",
+      "matchesUploadedPictureFrames": true,
+      "audioStreams": 0
+    },
+    {
+      "file": "public/bg/rainy-window-retreat.mp4",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pixelFormat": "yuv420p",
+      "fps": "24/1",
+      "durationSeconds": 8.041667,
+      "bytes": 3943890,
+      "sha256": "00845137d5de4e4a029d25546865a478278e7843b41118334cf07e4239b98dba",
+      "decodedFrameHash": "SHA256=78fa2944b1bf6e5c7675f416abb255f223bdb9b3bc61d68ee3e01e86e9af2476",
+      "matchesUploadedPictureFrames": true,
+      "audioStreams": 0
+    },
+    {
+      "file": "public/bg/stargazing.mp4",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pixelFormat": "yuv420p",
+      "fps": "24/1",
+      "durationSeconds": 8.041667,
+      "bytes": 10199980,
+      "sha256": "ea679e101d5177b0effcc7d180d75eb946f9a5d21ead7cf38df58937f624579b",
+      "decodedFrameHash": "SHA256=ee4c0f6993acc3f75fbee2091f824e230f7819db33b946cc029f52868382a20b",
+      "matchesUploadedPictureFrames": true,
+      "audioStreams": 0
+    }
+  ],
+  "loop": "native repeat; seam may remain visible"
+}

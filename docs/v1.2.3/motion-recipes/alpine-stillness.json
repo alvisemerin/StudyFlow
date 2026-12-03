@@ -1,0 +1,11 @@
+{
+  "scene": "alpine-stillness",
+  "hybrid": true,
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "durationSeconds": 8,
+  "effects": "Scene-masked reproducible motion composited over AI source",
+  "input": "/home/ubuntu/studyflow-media-v123/selected/alpine-stillness.mp4",
+  "output": "/home/ubuntu/studyflow-media-v123/hybrid/alpine-stillness.mp4"
+}

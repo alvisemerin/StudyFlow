@@ -11,18 +11,21 @@ export interface FocusWallpaper {
   description?: string;
 }
 
+/** Saved IDs are retained even where the old name included a quality suffix.
+ * Video quality is measured from the clip, never inferred from an ID or poster. */
 export const BACKGROUNDS: FocusWallpaper[] = [
-  { id: 'dew-4k', name: 'Living Dew Forest', src: './bg/dew-real.jpg', videoSrc: './bg/dew-live.mp4', quality: '1080p', description: 'Photorealistic fern scene with a falling droplet · 1080p video, 2816 × 1584 poster' },
-  { id: 'dew-photo-4k', name: 'Rain-kissed Leaves · 4K+', src: './bg/leaf-native.jpg', quality: '4K', description: 'Native 6240 × 4160 photograph by Mathias Reding / Pexels · static, no upscaling' },
-  { id: 'alpine-4k', name: 'Alpine Stillness', src: './bg/alpine-real.jpg', live: 'ocean', quality: '2.8K', description: 'Photorealistic 2816 × 1584 scene with a gentle photographic drift' },
-  { id: 'cabin-4k', name: 'Rainy Window Retreat', src: './bg/cabin-real.jpg', live: 'rain', quality: '2.8K', description: 'Photorealistic 2816 × 1584 cabin scene with layered rain animation' },
-  { id: 'dewdrop', name: 'Dewdrop Garden', src: './bg/fern.jpg', live: 'leaves', description: 'Swaying leaves and falling dew' },
-  { id: 'bamboo-live', name: 'Bamboo Breeze', src: './bg/bamboo.jpg', live: 'bamboo', description: 'Gentle branches, floating leaves' },
-  { id: 'cabin-live', name: 'Rainy Study Cabin', src: './bg/cabin.jpg', live: 'rain', description: 'Soft rain beyond a warm window' },
-  { id: 'fireflies', name: 'Forest Fireflies', src: './bg/forest.jpg', live: 'fireflies', description: 'Quiet drifting lights in the forest' },
-  { id: 'tide', name: 'Moonlit Tides', src: './bg/coast.jpg', live: 'ocean', description: 'Shimmering water and gentle waves' },
-  { id: 'stargaze', name: 'Stargazing', src: './bg/night.jpg', live: 'stars', description: 'Twinkling stars, an occasional meteor' },
-  { id: 'aurora', name: 'Northern Lights', src: '', live: 'aurora', description: 'Slow ribbons of moving light' },
+  { id: 'dew-4k', name: 'Living Dew Forest', src: './bg/dew-real.jpg', videoSrc: './bg/dew-live.mp4', quality: '1080p', description: 'Original fern video with a falling droplet · offline 1080p video' },
+  { id: 'rain-kissed-live', name: 'Rain-kissed Leaves · Live', src: './bg/rain-kissed-leaves.jpg', videoSrc: './bg/rain-kissed-leaves.mp4', quality: '720p', description: 'Hybrid animated leaf scene with sliding dew, local breeze motion and fine rain · offline 720p, not captured footage' },
+  { id: 'dew-photo-4k', name: 'Rain-kissed Leaves · 4K+ Still', src: './bg/leaf-native.jpg', quality: '4K', description: 'Native 6240 × 4160 photograph by Mathias Reding / Pexels · still image, no upscaling' },
+  { id: 'alpine-4k', name: 'Alpine Stillness', src: './bg/alpine-stillness.jpg', videoSrc: './bg/alpine-stillness.mp4', quality: '720p', description: 'Hybrid animated alpine water with moving reflections and a timed droplet-impact ripple · offline 720p, not captured footage' },
+  { id: 'cabin-4k', name: 'Rainy Window Retreat', src: './bg/rainy-window-retreat.jpg', videoSrc: './bg/rainy-window-retreat.mp4', quality: '720p', description: 'Hybrid animated window with exterior-only rain, pane trails and local tree sway · offline 720p, not captured footage' },
+  { id: 'dewdrop', name: 'Dewdrop Garden', src: './bg/dewdrop-garden.jpg', videoSrc: './bg/dewdrop-garden.mp4', quality: '720p', description: 'Independent hybrid fern garden with flexible-frond motion and a falling dewdrop · offline 720p' },
+  { id: 'bamboo-live', name: 'Bamboo Breeze', src: './bg/bamboo.jpg', live: 'bamboo', description: 'Original procedural animation with gentle branches and floating leaves · not video footage' },
+  { id: 'cabin-live', name: 'Rainy Study Cabin', src: './bg/rainy-study-cabin.jpg', videoSrc: './bg/rainy-study-cabin.mp4', quality: '720p', description: 'Independent hybrid cabin with window-masked rain, pane trails and outdoor branch motion · offline 720p' },
+  { id: 'fireflies', name: 'Forest Fireflies', src: './bg/forest-fireflies.jpg', videoSrc: './bg/forest-fireflies.mp4', quality: '720p', description: 'Silent generated video of softly glowing fireflies drifting through a forest · offline 720p video' },
+  { id: 'tide', name: 'Moonlit Tides', src: './bg/moonlit-tides.jpg', videoSrc: './bg/moonlit-tides.mp4', quality: '1080p', description: 'Original video of moving moonlit coastal waves · offline 1080p video' },
+  { id: 'stargaze', name: 'Stargazing', src: './bg/stargazing.jpg', videoSrc: './bg/stargazing.mp4', quality: '720p', description: 'Hybrid animated sky with soft independent twinkling at existing star positions · offline 720p, no abrupt single-star flash' },
+  { id: 'aurora', name: 'Northern Lights', src: './bg/northern-lights.jpg', videoSrc: './bg/northern-lights.mp4', quality: '1080p', description: 'Original video of flowing aurora curtains · offline 1080p video' },
   { id: 'fern', name: 'Fern', src: './bg/fern.jpg' },
   { id: 'forest', name: 'Misty Forest', src: './bg/forest.jpg' },
   { id: 'lake', name: 'Mountain Lake', src: './bg/lake.jpg' },
@@ -33,3 +36,7 @@ export const BACKGROUNDS: FocusWallpaper[] = [
   { id: 'coast', name: 'Quiet Coast', src: './bg/coast.jpg' },
   { id: 'paper', name: 'Classic Paper', src: '' },
 ];
+
+export function wallpaperMotionPaused(reducedMotion: boolean, systemReducedMotion: boolean, hidden: boolean) {
+  return reducedMotion || systemReducedMotion || hidden;
+}

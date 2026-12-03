@@ -1,0 +1,15 @@
+Verified embedded 1.2.4, ten videos and matching poster bytes
+Verified embedded 1.2.4, ten videos and matching poster bytes
+Verified embedded 1.2.4, ten videos and matching poster bytes
+Verified embedded 1.2.4, ten videos and matching poster bytes
+PASS source media: ten videos and ten poster fallbacks present
+PASS Debian version and amd64 metadata
+PASS AppImage ELF format
+PASS Windows installer header and x64 payload executable
+PASS macOS x64 ZIP CRC, Info.plist version and Mach-O architecture
+PASS macOS arm64 ZIP CRC, Info.plist version and Mach-O architecture
+PASS linux-unpacked ASAR version and all media hashes
+PASS win-unpacked ASAR version and all media hashes
+PASS Contents ASAR version and all media hashes
+PASS Contents ASAR version and all media hashes
+All static artifact, source-media, and bundled-media checks passed. Native runtime testing remains outstanding.

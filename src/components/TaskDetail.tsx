@@ -5,6 +5,7 @@ import { useUI } from '../store/ui';
 import { beginFocus } from '../lib/actions';
 import { cx, fmtDuration, PRIORITY_META, dueInfo } from '../lib/utils';
 import type { Priority, Repeat as RepeatT } from '../lib/types';
+import { canonicalTagName, getTagColor, tagChipStyle } from '../lib/tags';
 import { PriorityCheck } from './TaskList';
 import { Tomato } from './ui';
 
@@ -20,10 +21,6 @@ function Row({ icon: Icon, label, children }: any) {
 
 const inputCls = 'rounded-md bg-transparent px-1.5 py-1 text-right text-[12.5px] outline-none hover:bg-black/[0.04] focus:bg-black/[0.04] dark:hover:bg-white/5 dark:focus:bg-white/5';
 
-function normalizeTag(value: string) {
-  return value.trim().replace(/^#/, '').toLowerCase();
-}
-
 export default function TaskDetail({ id }: { id: string }) {
   const app = useApp();
   const { selectTask } = useUI();
@@ -38,13 +35,13 @@ export default function TaskDetail({ id }: { id: string }) {
   const tagInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => setTitle(task.title), [task.id]);
   const tagSuggestions = useMemo(() => {
-    const currentTags = new Set(task.tags.map(normalizeTag));
+    const currentTags = new Set(task.tags.map(canonicalTagName));
     const uniqueTags = new Map<string, string>();
     app.tasks.forEach((candidate) => candidate.tags.forEach((candidateTag) => {
-      const normalized = normalizeTag(candidateTag);
+      const normalized = canonicalTagName(candidateTag);
       if (normalized && !uniqueTags.has(normalized)) uniqueTags.set(normalized, candidateTag.trim().replace(/^#/, ''));
     }));
-    const query = normalizeTag(tag);
+    const query = canonicalTagName(tag);
     return [...uniqueTags]
       .filter(([normalized]) => !currentTags.has(normalized) && normalized.includes(query))
       .map(([, display]) => display)
@@ -67,9 +64,9 @@ export default function TaskDetail({ id }: { id: string }) {
   const st = taskStats(task, app.sessions, app.settings.focusMin);
   const up = (p: any) => app.updateTask(task.id, p);
   const addTag = (value: string) => {
-    const normalized = normalizeTag(value);
+    const normalized = canonicalTagName(value);
     if (!normalized) return;
-    const alreadyAdded = task.tags.some((existingTag) => normalizeTag(existingTag) === normalized);
+    const alreadyAdded = task.tags.some((existingTag) => canonicalTagName(existingTag) === normalized);
     if (!alreadyAdded) up({ tags: [...task.tags, normalized] });
     setTag('');
     setTagOpen(true);
@@ -95,7 +92,7 @@ export default function TaskDetail({ id }: { id: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2 pl-[46px]">
         {task.tags.map((t) => (
-          <span key={t} className="chip bg-[#8E5BE8]/10 text-[#8E5BE8]">#{t}
+          <span key={t} className={cx('chip border', getTagColor(t, app.settings.tagColors) ? 'border-transparent' : 'border-transparent bg-[#8E5BE8]/10 text-[#8E5BE8]')} style={tagChipStyle(t, app.settings.tagColors)}>#{t}
             <button onClick={() => up({ tags: task.tags.filter((x) => x !== t) })}><X size={10} /></button>
           </span>
         ))}

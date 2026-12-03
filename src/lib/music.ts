@@ -80,6 +80,7 @@ export const MAX_IMPORT_TOTAL_BYTES = 500 * 1024 * 1024;
 const DB_NAME = 'studyflow-music';
 const DB_VERSION = 1;
 const BLOB_STORE = 'audio-blobs';
+let libraryGeneration = 0;
 
 function makeId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
@@ -172,6 +173,7 @@ interface MusicState extends PersistedMusicState {
   setError: (error: string | null) => void;
   importFiles: (files: File[] | FileList) => Promise<MusicImportResult>;
   removeImportedTrack: (id: string) => Promise<void>;
+  resetLibrary: () => Promise<void>;
 }
 
 const cleanFileName = (name: string) => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled track';
@@ -200,6 +202,7 @@ export const useMusic = create<MusicState>()(
       clearSeekRequest: () => set({ seekRequest: null }),
       setError: (error) => set({ error }),
       importFiles: async (input) => {
+        const generation = libraryGeneration;
         const files = Array.from(input);
         const result: MusicImportResult = { added: 0, skipped: 0, errors: [] };
         if (!files.length) return result;
@@ -210,6 +213,7 @@ export const useMusic = create<MusicState>()(
         let totalBytes = 0;
         const accepted: MusicTrack[] = [];
         for (const file of files.slice(0, MAX_IMPORT_FILES)) {
+          if (generation !== libraryGeneration) break;
           if ((!file.type || !file.type.startsWith('audio/')) && !hasAudioExtension(file.name)) {
             result.skipped++;
             result.errors.push(`${file.name}: not a supported audio file.`);
@@ -228,6 +232,10 @@ export const useMusic = create<MusicState>()(
           const fileId = makeId();
           try {
             await putAudioBlob(fileId, file);
+            if (generation !== libraryGeneration) {
+              await deleteImportedAudioBlob(fileId);
+              break;
+            }
             totalBytes += file.size;
             accepted.push({
               id: `imported-${fileId}`,
@@ -244,6 +252,7 @@ export const useMusic = create<MusicState>()(
             result.errors.push(`${file.name}: ${error instanceof Error ? error.message : 'could not be saved.'}`);
           }
         }
+        if (generation !== libraryGeneration) return { added: 0, skipped: files.length, errors: ['Import cancelled by app reset.'] };
         if (accepted.length) set({ importedTracks: [...get().importedTracks, ...accepted], error: null });
         if (result.errors.length) set({ error: result.errors[0] });
         return result;
@@ -266,6 +275,20 @@ export const useMusic = create<MusicState>()(
           currentTime: currentTrackId ? get().currentTime : 0,
           duration: currentTrackId ? get().duration : 0,
         });
+      },
+      resetLibrary: async () => {
+        libraryGeneration += 1;
+        const db = await openMusicDb();
+        try {
+          await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction(BLOB_STORE, 'readwrite');
+            tx.objectStore(BLOB_STORE).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = tx.onabort = () => reject(tx.error || new Error('Could not clear imported audio.'));
+          });
+        } finally { db.close(); }
+        set({ importedTracks: [], currentTrackId: null, isPlaying: false, loop: false,
+          musicVolume: 0.7, currentTime: 0, duration: 0, seekRequest: null, error: null });
       },
     }),
     {

@@ -1,0 +1,17 @@
+{
+  "version": "1.2.2",
+  "result": "passed",
+  "videoChoicesTested": [
+    "dew-4k",
+    "rain-kissed-live",
+    "alpine-4k",
+    "cabin-4k",
+    "dewdrop",
+    "cabin-live",
+    "tide",
+    "stargaze",
+    "aurora"
+  ],
+  "rendererErrors": [],
+  "profile": "disposable test profile"
+}

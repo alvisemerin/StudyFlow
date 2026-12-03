@@ -7,6 +7,7 @@ import { beginFocus } from '../lib/actions';
 import { defaultDueFor, doneMinFor, filterTitle, matchFilter, remainingEstimate, smartSort } from '../lib/filters';
 import { cx, dueInfo, fmtDuration, parseTags, PRIORITY_META, shortDate, todayKey } from '../lib/utils';
 import type { Priority, Task } from '../lib/types';
+import { canonicalTagName, getTagColor, tagChipStyle } from '../lib/tags';
 import { BigStat, HM, PomoDots, Tomato, Empty } from './ui';
 
 export function PriorityCheck({ task, onToggle }: { task: Task; onToggle: () => void }) {
@@ -55,7 +56,7 @@ export function TaskRow({ task, compact = false }: { task: Task; compact?: boole
       <div className="min-w-0 flex-1">
         <div className={cx('truncate text-[13.5px]', isDone && 'text-black/40 line-through dark:text-white/35')}>
           {task.title}
-          {task.tags.map((t) => (<span key={t} className="ml-1.5 text-[12px] font-medium text-[#8E5BE8]">#{t}</span>))}
+          {task.tags.map((t) => (<span key={t} className={cx('ml-1.5 inline-flex rounded px-1 text-[11px] font-medium', getTagColor(t, settings.tagColors) ? 'border border-transparent' : 'text-[#8E5BE8]')} style={tagChipStyle(t, settings.tagColors)}>#{t}</span>))}
         </div>
         {!compact && (task.estPomos > 0 || task.subtasks.length > 0 || task.note) && (
           <div className="mt-1 flex items-center gap-2.5 text-[11px] text-black/40 dark:text-white/35">

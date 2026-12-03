@@ -1,0 +1,38 @@
+{
+  "scope": "Decoded pixel motion and localization; not a photorealism certification",
+  "checks": [
+    {
+      "scene": "rain-kissed-leaves",
+      "localMeanAbsolutePixelChange": 8.166865348815918,
+      "passed": true
+    },
+    {
+      "scene": "dewdrop-garden",
+      "localMeanAbsolutePixelChange": 7.54227876663208,
+      "passed": true
+    },
+    {
+      "scene": "alpine-stillness",
+      "localMeanAbsolutePixelChange": 4.932284355163574,
+      "passed": true
+    },
+    {
+      "scene": "rainy-window-retreat",
+      "indoorSourceDifferenceMax": 2.321666717529297,
+      "passed": true
+    },
+    {
+      "scene": "rainy-study-cabin",
+      "indoorSourceDifferenceMax": 2.1825501918792725,
+      "passed": true
+    },
+    {
+      "scene": "stargazing",
+      "detectedExistingStars": 160,
+      "starsWithBrightnessRangeAbove5": 160,
+      "foregroundMeanAbsoluteChange": 0.020229779183864594,
+      "passed": true
+    }
+  ],
+  "result": "passed"
+}

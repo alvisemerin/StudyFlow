@@ -24,6 +24,7 @@ import ExamsView from './views/ExamsView';
 import HabitsView from './views/HabitsView';
 import SettingsView from './views/SettingsView';
 import { initializeCloudSync } from './lib/cloud';
+import { APP_VERSION } from './lib/version';
 
 function useEngine() {
   useEffect(() => {
@@ -37,7 +38,7 @@ function useEngine() {
       const time = t.mode === 'stopwatch' ? fmtClock(elapsedMs(t)) : fmtClock(remainingMs(t));
       const progress = t.mode === 'stopwatch' ? 0 : t.durationMs ? 1 - remainingMs(t) / t.durationMs : 0;
       const label = t.phase === 'focus' ? task?.title || (t.mode === 'stopwatch' ? 'Stopwatch' : 'Focus') : t.phase === 'short' ? 'Short break' : 'Long break';
-      document.title = t.status === 'running' ? `${time} · ${label} — StudyFlow` : 'StudyFlow';
+      document.title = t.status === 'running' ? `${time} · ${label} — StudyFlow ${APP_VERSION}` : `StudyFlow ${APP_VERSION}`;
       d?.sendTimerState({ time, label, phase: t.phase, mode: t.mode, status: t.status, progress, accent: t.phase === 'focus' ? ACCENT_HEX[app.settings.accent] : '#22A06B' });
     }, 250);
     return () => clearInterval(iv);
@@ -56,6 +57,7 @@ function useEngine() {
     const d = desktop();
     if (!d) return;
     return d.onCommand((cmd) => {
+      if (useUI.getState().resetDialogOpen) return;
       const t = useTimer.getState();
       if (cmd === 'toggle') t.status === 'idle' ? beginFocus(t.taskId) : t.toggle();
       if (cmd === 'stop') t.stop();
@@ -135,6 +137,7 @@ function useShortcuts() {
       const ui = useUI.getState();
       const t = useTimer.getState();
       const mod = e.ctrlKey || e.metaKey;
+      if (ui.resetDialogOpen) return;
       if (e.key === 'Escape') {
         if (ui.intentionFor) return ui.closeIntention();
         if (ui.soundOpen) return ui.setSoundOpen(false);

@@ -1,0 +1,200 @@
+
+> studyflow@1.2.4 test
+> node --experimental-strip-types --test tests/*.test.cjs tests/*.test.mjs
+
+TAP version 13
+# Subtest: wallpaper catalog keeps all previous saved IDs and adds a separate leaf live option
+ok 1 - wallpaper catalog keeps all previous saved IDs and adds a separate leaf live option
+  ---
+  duration_ms: 1.142862
+  type: 'test'
+  ...
+# Subtest: catalog has ten video entries, one procedural entry, and ten still choices
+ok 2 - catalog has ten video entries, one procedural entry, and ten still choices
+  ---
+  duration_ms: 0.226393
+  type: 'test'
+  ...
+# Subtest: every wallpaper asset is local, present, and packaged by the standard public build
+ok 3 - every wallpaper asset is local, present, and packaged by the standard public build
+  ---
+  duration_ms: 3.521186
+  type: 'test'
+  ...
+# Subtest: seven generated clips are labeled 720p and retained clips remain accurately labeled 1080p
+ok 4 - seven generated clips are labeled 720p and retained clips remain accurately labeled 1080p
+  ---
+  duration_ms: 0.243617
+  type: 'test'
+  ...
+# Subtest: all video entries use the required local poster and clip pairs
+ok 5 - all video entries use the required local poster and clip pairs
+  ---
+  duration_ms: 1.696453
+  type: 'test'
+  ...
+# Subtest: the original native 4K leaf photograph remains a still, not falsely advertised video
+ok 6 - the original native 4K leaf photograph remains a still, not falsely advertised video
+  ---
+  duration_ms: 0.16798
+  type: 'test'
+  ...
+# Subtest: bamboo remains procedural while generated fireflies is a real video
+ok 7 - bamboo remains procedural while generated fireflies is a real video
+  ---
+  duration_ms: 0.296051
+  type: 'test'
+  ...
+# Subtest: motion pauses for app preference, operating-system preference, or hidden window
+ok 8 - motion pauses for app preference, operating-system preference, or hidden window
+  ---
+  duration_ms: 0.153946
+  type: 'test'
+  ...
+# Subtest: accepts HTTPS origins and rejects arbitrary paths or insecure remote HTTP
+ok 9 - accepts HTTPS origins and rejects arbitrary paths or insecure remote HTTP
+  ---
+  duration_ms: 1.632186
+  type: 'test'
+  ...
+# Subtest: registers only fixed cloud IPC methods and never a generic request channel
+ok 10 - registers only fixed cloud IPC methods and never a generic request channel
+  ---
+  duration_ms: 0.496576
+  type: 'test'
+  ...
+# Subtest: returns IPC envelopes, preserves 401/409 details, rejects child frames, and forbids redirects
+ok 11 - returns IPC envelopes, preserves 401/409 details, rejects child frames, and forbids redirects
+  ---
+  duration_ms: 7.072624
+  type: 'test'
+  ...
+# Subtest: preload unwraps cloud envelopes into errors with safe code and status fields
+ok 12 - preload unwraps cloud envelopes into errors with safe code and status fields
+  ---
+  duration_ms: 51.014894
+  type: 'test'
+  ...
+# Subtest: 1.2.4 version is shared across package metadata and visible UI
+ok 13 - 1.2.4 version is shared across package metadata and visible UI
+  ---
+  duration_ms: 5.345024
+  type: 'test'
+  ...
+# Subtest: focus duration editor validates whole minutes and is rendered outside the mode menu
+ok 14 - focus duration editor validates whole minutes and is rendered outside the mode menu
+  ---
+  duration_ms: 0.475751
+  type: 'test'
+  ...
+# Subtest: duration controls are hidden until the timer is activated and have non-destructive dismissal
+ok 15 - duration controls are hidden until the timer is activated and have non-destructive dismissal
+  ---
+  duration_ms: 1.427561
+  type: 'test'
+  ...
+# Subtest: launcher and Electron process explain how to quit an older tray instance
+ok 16 - launcher and Electron process explain how to quit an older tray instance
+  ---
+  duration_ms: 120.33012
+  type: 'test'
+  ...
+# Subtest: normal launch builds and opens once, with no server or reinstall
+ok 17 - normal launch builds and opens once, with no server or reinstall
+  ---
+  duration_ms: 2.695762
+  type: 'test'
+  ...
+# Subtest: missing dependencies are installed from lockfile before build and launch
+ok 18 - missing dependencies are installed from lockfile before build and launch
+  ---
+  duration_ms: 2.363041
+  type: 'test'
+  ...
+# Subtest: normal sandbox mode is forwarded explicitly
+ok 19 - normal sandbox mode is forwarded explicitly
+  ---
+  duration_ms: 1.016153
+  type: 'test'
+  ...
+# Subtest: unsupported Node and root are rejected before any install/build
+ok 20 - unsupported Node and root are rejected before any install/build
+  ---
+  duration_ms: 2.76719
+  type: 'test'
+  ...
+# Subtest: XP reset changes only XP, backs up first and detaches before mutation
+ok 21 - XP reset changes only XP, backs up first and detaches before mutation
+  ---
+  duration_ms: 4.400956
+  type: 'test'
+  ...
+# Subtest: backup failure aborts before disconnect or data changes
+ok 22 - backup failure aborts before disconnect or data changes
+  ---
+  duration_ms: 1.327661
+  type: 'test'
+  ...
+# Subtest: running and paused sessions block reset without losing the timer
+ok 23 - running and paused sessions block reset without losing the timer
+  ---
+  duration_ms: 0.797433
+  type: 'test'
+  ...
+# Subtest: full reset clears progress, settings, music/audio, timer references and transient UI
+ok 24 - full reset clears progress, settings, music/audio, timer references and transient UI
+  ---
+  duration_ms: 2.485146
+  type: 'test'
+  ...
+# Subtest: failed cloud detachment aborts reset and releases the temporary reconnect guard
+ok 25 - failed cloud detachment aborts reset and releases the temporary reconnect guard
+  ---
+  duration_ms: 1.461004
+  type: 'test'
+  ...
+# Subtest: tag colours use canonical names and only safe six-digit colours
+ok 26 - tag colours use canonical names and only safe six-digit colours
+  ---
+  duration_ms: 2.702834
+  type: 'test'
+  ...
+# Subtest: every palette colour has at least 4.5:1 contrast with its tag text
+ok 27 - every palette colour has at least 4.5:1 contrast with its tag text
+  ---
+  duration_ms: 0.56186
+  type: 'test'
+  ...
+# Subtest: hydrates an idle timer from current persisted focus settings instead of stale duration
+ok 28 - hydrates an idle timer from current persisted focus settings instead of stale duration
+  ---
+  duration_ms: 1.04251
+  type: 'test'
+  ...
+# Subtest: settings updates and imported/cloud settings immediately sync the matching idle phase
+ok 29 - settings updates and imported/cloud settings immediately sync the matching idle phase
+  ---
+  duration_ms: 1.15104
+  type: 'test'
+  ...
+# Subtest: running and paused timers preserve remaining and planned duration when preferences change
+ok 30 - running and paused timers preserve remaining and planned duration when preferences change
+  ---
+  duration_ms: 0.723857
+  type: 'test'
+  ...
+# Subtest: mode changes do not abandon an active session and reset restores current-settings Pomodoro idle state
+ok 31 - mode changes do not abandon an active session and reset restores current-settings Pomodoro idle state
+  ---
+  duration_ms: 1.872931
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4265.471379
