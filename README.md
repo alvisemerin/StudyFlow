@@ -193,3 +193,8 @@ Builds go to `release/`. `.github/workflows/build.yml` supports native builds. R
 ## Privacy and licensing
 
 Local offline study is the default. There are no desktop ads or analytics. Optional sync sends shared study data over HTTPS only after explicit opt-in; the portal has its own platform analytics/access settings. App code is MIT licensed; wallpapers, music and other media retain their separately documented licences and generation/source notes. See [LICENSE](LICENSE), [CHANGELOG.md](CHANGELOG.md), and [MEDIA-SOURCES.md](MEDIA-SOURCES.md).
+
+contact info
+============
+Founder(Instagram): @Alvis._.jobi
+*Github: alvisemerin
